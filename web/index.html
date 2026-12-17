@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mark · Kowalski</title>
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="style.css">
+<script defer src="orb.js"></script><script defer src="app.js"></script><script defer src="voice.js"></script>
+</head>
+<body>
+<div id="scrim" hidden></div>
+<aside>
+  <div class="brand"><img src="mark.svg" alt="">Kowalski<button data-i="panel-left-close" title="Ocultar menú" id="collapse"></button></div>
+  <button id="new"><svg><use href="icons.svg#square-pen"/></svg>Nueva conversación</button>
+  <nav>
+    <button data-view="chat"><svg><use href="icons.svg#messages-square"/></svg>Conversación</button>
+    <button data-view="tasks"><svg><use href="icons.svg#list-checks"/></svg>Tareas<span id="task-count"></span></button>
+    <button data-view="memory"><svg><use href="icons.svg#brain"/></svg>Memoria</button>
+    <button data-view="team"><svg><use href="icons.svg#users-round"/></svg>Agentes</button>
+  </nav>
+  <div class="rule"></div><h4>Recientes</h4>
+  <div id="recent"></div>
+  <div class="bottom">
+   <button data-view="help"><svg><use href="icons.svg#circle-help"/></svg>Guía de comandos</button>
+   <button data-view="settings"><svg><use href="icons.svg#settings"/></svg>Ajustes</button>
+  </div>
+</aside>
+<main>
+  <header>
+    <button data-i="panel-left" id="expand" title="Mostrar menú"></button>
+    <button id="model"><span class="dot"></span><b>Mark</b><span id="model-text">Local</span><svg><use href="icons.svg#chevron-down"/></svg></button>
+    <div class="spacer"></div>
+    <button id="clock" hidden></button>
+    <button data-i="float" id="float" title="Ventana flotante" hidden></button>
+    <button data-i="volume-x" id="sound" title="Activar lectura en voz alta"></button>
+    <button id="voice" title="Conversación por voz"><svg><use href="icons.svg#audio-lines"/></svg><span>Modo voz</span></button>
+  </header>
+  <section id="chat">
+    <div id="welcome">
+     <div class="hero">
+      <button id="orb" title="Hablar con Mark" aria-label="Hablar con Mark"><canvas width="560" height="560"></canvas></button>
+      <h1>Hola, soy <em>Mark</em></h1><p id="prompt">¿Qué hacemos hoy?</p>
+     </div>
+     <div id="suggestions">
+       <button data-start="day"><i class="lilac"><svg><use href="icons.svg#calendar-days"/></svg></i>Organiza mi día</button>
+       <button data-start="note"><i class="peach"><svg><use href="icons.svg#lightbulb"/></svg></i>Guarda una idea</button>
+       <button data-start="screen"><i class="blue"><svg><use href="icons.svg#monitor"/></svg></i>Analiza mi pantalla</button>
+       <button data-start="web"><i class="rose"><svg><use href="icons.svg#play"/></svg></i>Abre YouTube</button>
+     </div>
+    </div>
+    <div id="thread" hidden><div id="messages" aria-live="polite"></div></div>
+    <div class="dock">
+     <div id="input-area">
+       <div id="attachment" hidden><img alt="Imagen adjunta"><button data-i="x" id="unattach" title="Quitar imagen"></button></div>
+       <textarea id="text" placeholder="Pregúntame algo o dime qué hacer…" maxlength="12000" aria-label="Mensaje para Mark" rows="1"></textarea>
+       <div class="tools">
+        <input type="file" id="file" hidden accept="image/png,image/jpeg,image/webp">
+        <button data-i="plus" id="attach" title="Adjuntar imagen"></button>
+        <button id="screen" title="Capturar pantalla"><svg><use href="icons.svg#monitor-up"/></svg><span>Pantalla</span></button>
+        <div class="spacer"></div><small id="voice-status" aria-live="polite"></small>
+        <button data-i="mic" id="mic" title="Dictar un mensaje"></button>
+        <button data-i="arrow-up" id="send" title="Enviar"></button>
+       </div>
+     </div>
+     <footer><svg><use href="icons.svg#shield-check"/></svg><span id="privacy">Tus conversaciones se guardan en este dispositivo</span></footer>
+    </div>
+  </section>
+  <section id="panel" hidden><div id="page"></div></section>
+</main>
+<dialog id="dialog"><div id="modal"></div></dialog>
+<div role="status" id="toast" hidden></div>
+</body></html>
