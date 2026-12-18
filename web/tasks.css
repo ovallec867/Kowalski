@@ -1,0 +1,119 @@
+#page.task-page{max-width:1250px;padding-top:12px}
+#tasks-app{--soft:color-mix(in srgb,var(--muted) 7%,transparent);--green:#138274;--amber:#a86214;--red:#c93e5b;--violet:#6940da;font-size:13px}
+[data-theme=dark] #tasks-app{--green:#69dac3;--amber:#ffc472;--red:#ff8798;--violet:var(--purple)}
+#tasks-app small{color:var(--muted);font-size:12px;font-weight:450}
+#tasks-app h3{margin:0;font-weight:620;letter-spacing:-.035em}
+.task-heading,.weekly,.task-bar,.task-line,.kanban-card>div,.task-filters{display:flex;align-items:center;gap:10px}
+.task-heading,.task-bar,.kanban-card>div{justify-content:space-between}
+.task-heading small{display:block;margin-bottom:3px}
+.task-heading button{flex:none}
+.metrics{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-top:20px}
+.metrics button,.task-body,.kanban-card,.task-folders,.task-timers{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 3px 8px #29205604}
+.metrics button{display:grid;grid-template-columns:auto 1fr;justify-items:start;gap:7px 11px;padding:13px 15px}
+.metrics button:hover,.kanban-card:hover{border-color:var(--purple)}
+.metrics i{height:29px;width:29px;border-radius:9px}
+.metrics svg,#tasks-app svg{width:16px;height:16px}
+.metrics b{font-size:21px;letter-spacing:-.05em;font-weight:645}
+.metrics small{grid-column:span 2}
+.weekly{font-size:12px;margin:16px 2px 22px;gap:15px;color:var(--muted)}
+.weekly span{flex:none}
+.weekly b{color:var(--violet)}
+#tasks-app progress{display:block;flex:1;min-width:0;border:0;border-radius:10px;height:6px;background:var(--line);overflow:hidden}
+#tasks-app progress::-webkit-progress-bar{background:var(--line)}
+#tasks-app progress::-webkit-progress-value{background:linear-gradient(90deg,var(--purple),var(--blue));border-radius:10px}
+#tasks-app progress::-moz-progress-bar{background:var(--purple)}
+.task-layout{display:grid;grid-template-columns:208px minmax(0,1fr);gap:16px;align-items:start}
+.task-folders{padding:11px;display:grid;gap:3px;min-width:0}
+.task-folders button{justify-content:flex-start;text-align:left;padding:10px;min-width:0;font-size:12.5px}
+.task-folders button small{margin-left:auto}
+.task-folders button[aria-pressed=true],.task-modes [aria-pressed=true],#tasks-app .quick-add{color:var(--violet);background:var(--light)}
+#tasks-app .task-folders h3{border-top:1px solid var(--line);padding:17px 9px 4px;font-size:13px;margin-top:10px}
+.task-folders>small{padding:6px 9px}
+.task-folders .project{display:grid;grid-template-columns:1fr auto}
+.project progress{grid-column:1/-1;width:100%}
+.task-body{padding:18px;min-height:395px;min-width:0}
+.task-bar{flex-wrap:wrap}
+.task-modes{display:flex;gap:3px;background:var(--subtle);padding:4px;border-radius:11px;max-width:100%;overflow:auto}
+.task-modes button,#tasks-app .quick-add,.calendar-bar button{font-size:12px;padding:7px 10px;border-radius:8px}
+.task-filters{margin:15px 0 12px;gap:6px;flex-wrap:wrap}
+#tasks-app :is(input[type=search],select){padding:9px;background-color:var(--surface);border-color:var(--line);font-size:12px;border-radius:8px;width:auto;min-width:86px}
+#tasks-app #task-search{flex:2;min-width:138px}
+#task-results{margin-top:12px}
+.task-line{border-top:1px solid var(--line);padding:12px 0;gap:10px}
+.task-line:last-child{padding-bottom:0}
+#tasks-app .task-name{flex:1;min-width:0;display:block;padding:5px 3px;line-height:1.45;text-align:left;font-size:13px;font-weight:570;overflow-wrap:anywhere;border-radius:7px}
+#tasks-app .task-name small{display:block;font-size:11px}
+#tasks-app .task-name small:not(:empty){margin-top:4px}
+#tasks-app .task-edit{padding:6px;color:var(--muted)}
+#tasks-app .is-late{color:var(--red)}
+#tasks-app small svg{vertical-align:middle;width:13px;height:13px}
+.task-badge,.calendar-task{display:inline-block;color:var(--muted);background:color-mix(in srgb,currentColor 10%,transparent);border-radius:7px;white-space:nowrap;font-size:11px;font-weight:560;padding:4px 8px}
+#tasks-app :is(.priority-0,.status-4){color:var(--red)}
+#tasks-app :is(.priority-1,.status-2){color:var(--amber)}
+#tasks-app .priority-2{color:var(--blue)}
+#tasks-app .status-1{color:var(--violet)}
+#tasks-app .status-3{color:var(--green)}
+.task-empty{display:flex;flex-direction:column;gap:15px;align-items:center;padding:40px 0;color:var(--muted)}
+.task-empty b{font-weight:510}
+.task-scroll{overflow:auto;padding-bottom:6px;scrollbar-width:thin}
+.kanban{display:grid;gap:8px;grid-template-columns:repeat(5,minmax(163px,1fr))}
+.task-column{background:var(--subtle);border:1px solid transparent;min-height:210px;border-radius:13px;padding:9px;display:flex;gap:10px;flex-direction:column}
+.task-column>button{font-size:12px;color:var(--muted);padding:7px}
+.task-column.drop-zone{border-color:var(--purple);background:var(--light)}
+.kanban-card{padding:10px;cursor:grab;border-radius:12px}
+.kanban-card .task-name{width:100%}
+.kanban-card>div{margin:8px 0;flex-wrap:wrap}
+#tasks-app .kanban-card select{width:100%;font-size:11px;padding:5px}
+#tasks-app table{width:100%;min-width:635px;border-collapse:collapse;font-size:12px}
+#tasks-app th,#tasks-app td{text-align:left;white-space:nowrap;padding:10px 7px;border-bottom:1px solid var(--line)}
+#tasks-app th{color:var(--muted);font-size:11px;font-weight:540}
+#tasks-app td:first-child{white-space:normal;min-width:150px;max-width:340px}
+#tasks-app .calendar-bar{justify-content:flex-start;gap:4px;margin:10px 0}
+#tasks-app .calendar-bar select{margin-left:auto;flex:0 0 105px}
+.calendar-bar b{text-transform:capitalize}
+.task-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;min-width:595px}
+.task-calendar.daily{grid-template-columns:1fr;min-width:0}
+.calendar-cell{min-height:78px;border:1px solid var(--line);border-radius:8px;padding:4px}
+.calendar-cell.current{border-color:var(--purple)}
+.calendar-cell.adjacent{background:var(--soft)}
+.calendar-cell button[data-day]{display:block;font-size:11px;padding:4px;color:var(--muted)}
+.current button[data-day]{color:var(--violet)}
+.calendar-task{display:block;width:100%;text-align:left;text-overflow:ellipsis;overflow:hidden;border-radius:5px;margin:3px 0;padding:4px}
+.task-timers{margin-top:18px;padding:15px 18px}
+.task-timers summary{display:flex;align-items:center;gap:8px;cursor:pointer}
+@media(max-width:1190px){
+ .metrics button{padding:10px}
+ .task-layout{grid-template-columns:minmax(0,1fr)}
+ .task-folders{display:flex;overflow:auto;align-items:center;scrollbar-width:thin}
+ .task-folders>*{flex:none;white-space:nowrap}
+ #tasks-app .task-folders h3{margin:0;padding:0 9px;border:0}
+ .task-folders .project{padding:5px 9px;gap:5px}
+ .task-folders button small{font-size:11px}
+}
+@media(max-width:740px){
+ .metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}
+ .metrics button{border-radius:12px;gap:3px 8px}
+ #tasks-app small{font-size:11px}
+ .metrics b{font-size:17px}
+ .metrics i{width:22px;height:22px}
+ .weekly{margin:12px 0;gap:8px}
+ .task-folders{padding:5px}
+ .task-layout{gap:10px}
+ .task-body{padding:12px}
+ #tasks-app .task-heading .primary{font-size:12px;padding:10px}
+ .task-line{display:grid;grid-template-columns:auto 1fr auto auto;gap:6px}
+ .task-line .task-name{grid-column:2/4}
+ .task-line .task-edit{grid-area:1/4}
+ .task-line>small{grid-column:1/3}
+ .task-line .task-badge{justify-self:start}
+ #tasks-app #task-search{flex:1 0 100%}
+ .task-modes{width:100%}
+ .task-modes button{padding:8px 5px;flex:1}
+ #tasks-app .task-filters select{font-size:11px;padding:7px 3px;min-width:65px}
+}
+.task-notices{display:flex;gap:8px 12px;align-items:center;margin:-12px 0 12px;flex-wrap:wrap}
+.task-notices button{color:var(--violet);padding:5px 0;font-size:12px}
+#task-notice-stack{position:fixed;right:18px;top:76px;width:min(350px,90vw);z-index:8;max-height:55vh;overflow:auto;padding:6px}
+.task-notice{display:flex;align-items:center;gap:10px;background:var(--surface);padding:10px 14px;border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 22px #37189414}
+.task-notice button:first-of-type{flex:1;display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;text-align:left}
+@media(max-width:740px){.task-notices{margin:0 0 12px;gap:2px 10px}}

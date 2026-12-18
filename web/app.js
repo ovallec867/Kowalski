@@ -11,22 +11,17 @@ let chats=JSON.parse(localStorage.getItem('chats')||'[]')
 let sayReplies=localStorage.getItem('speak')==='yes'
 const waiting=new Set()
 const narrow=matchMedia('(max-width:900px)')
-const team=[
-  ['Mark','Coordinación','Combino las ideas del equipo y respondo a tus órdenes.','audio-lines','lilac'],
-  ['Ada','Código y seguridad','Reviso tu código y sugiero pruebas y mejoras defensivas.','code-xml','blue'],
-  ['Vega','Estrategia','Evalúo ideas de negocio, presupuestos y próximos pasos.','chart-no-axes-combined','mint'],
-  ['Luna','Creatividad','Escribo guiones, anuncios y propuestas creativas.','palette','peach'],
-  ['Iris','Visión','Analizo capturas e imágenes con un modelo visual.','scan-eye','rose'],
-  ['Bruno','Pensamiento crítico','Busco puntos débiles y alternativas en tus planes.','target','lilac']
-]
 const examples={
   'Productividad':['Recuerda que trabajo en Cali','Mis tareas','Pon un temporizador de 25 minutos para descansar','¿Cuánto es 15% de 250?','Enseña a Vega: expresa los precios en pesos colombianos'],
+  'Tareas':['Tarea: preparar la propuesta para mañana a las 09:30 prioridad alta #ventas','Tareas de hoy','Tareas de esta semana','Inicia tarea preparar la propuesta','Recuérdame la tarea preparar la propuesta hoy a las 18:00','Completa tarea preparar la propuesta','Archiva tarea preparar la propuesta'],
   'Aplicaciones y web':['Abre YouTube y busca jazz','Busca en Google recetas fáciles','Abre Steam','Abre VS Code','Abre mi carpeta','Mueve el cursor a 320 240'],
   'Archivos y vídeo':['Lista mis archivos','Crea el archivo ideas.txt con Grabar un tutorial','Añade a ideas.txt: Preparar el guion','Lee ideas.txt','Calcula el hash de ideas.txt','Crea un video con foto.jpg de 5 segundos','Recorta video.mp4 de 2 a 8 segundos'],
   'Consultas al modelo':['@equipo Evalúa lanzar una tienda de café por suscripción','@Ada ¿Cómo protejo los respaldos de mis documentos?','@Bruno Critica mi plan de trabajo']
 }
 async function api(endpoint,payload={}){
-  const r=await fetch('/api/'+endpoint,{method:'POST',headers:{'Content-Type':'application/json','X-Mark':key||''},body:JSON.stringify(payload)})
+  const limit=({'chat':1600000,'install-voice':620000,'speech/test':24000,'browse':135000,'decide':180000})[endpoint]||20000
+  const signal=AbortSignal.timeout?.(endpoint==='voice'?70000:limit)
+  const r=await fetch('/api/'+endpoint,{signal,method:'POST',headers:{'Content-Type':'application/json','X-Mark':key||''},body:JSON.stringify(payload)})
   const result=await r.json()
   if(!r.ok) throw Error(result.error||'No se pudo completar la operación.')
   return result
@@ -72,11 +67,11 @@ function renderChat(){
   $('#welcome').hidden=!empty
   $('#thread').hidden=empty
   $('#messages').innerHTML=(active||[]).map((m,i)=>{
-    if(m.role==='user')return '<div class="msg user">'+(m.image?'<img alt="Captura enviada" src="data:image/jpeg;base64,'+m.image+'">':'')+'<p>'+esc(m.content)+'</p></div>'
+    if(m.role==='user')return '<div class="msg user">'+(m.image?'<img alt="Captura enviada" src="data:image/jpeg;base64,'+esc(m.image)+'">':'')+'<p>'+esc(m.content)+'</p></div>'
     const info=[...(m.agents||[]).slice(1),m.model].filter(Boolean).join(' · ')
-    return '<div class="msg"><div class="by"><img src="mark.svg" alt=""><b>Mark</b><small>'+esc(info)+'</small><button title="Copiar" data-copy="'+i+'">'+icon('copy')+'</button><button title="Leer en voz alta" data-read="'+i+'">'+icon('volume-2')+'</button></div><p>'+formatted(m.content)+'</p>'+
+    return '<div class="msg"><div class="by"><img src="mark.svg" alt=""><b>'+esc(system.agent_name)+'</b><small>'+esc(info)+'</small><button title="Copiar" data-copy="'+i+'">'+icon('copy')+'</button><button title="Leer en voz alta" data-read="'+i+'">'+icon('volume-2')+'</button></div><p>'+formatted(m.content)+'</p>'+
       (m.confirm?'<div class="choice"><button class="primary" data-yes="'+i+'">Confirmar</button><button class="secondary" data-no="'+i+'">Cancelar</button></div>':'')+'</div>'
-  }).join('')+(busy?'<div class="by thinking"><img src="mark.svg" alt="">Mark está trabajando…</div>':'')
+  }).join('')+(busy?'<div class="by thinking"><img src="mark.svg" alt="">'+esc(system.agent_name)+' está trabajando…</div>':'')
   $('#thread').scrollTop=$('#thread').scrollHeight
   $('#send').disabled=busy
   $('#new').disabled=busy
@@ -99,8 +94,9 @@ function newChat(){
 }
 function setState(result){
   data=result
-  $('#task-count').textContent=data.tasks.filter(x=>!x.done).length||''
+  $('#task-count').textContent=data.tasks.filter(TaskUI.pending).length||''
   if(data.warning)toast(data.warning)
+  TaskAlerts.schedule()
   tick()
 }
 async function sync(){
@@ -181,21 +177,20 @@ async function organize(text){
 function title(name,info){return '<h2>'+name+'</h2><p>'+info+'</p>'}
 function panel(){
   const section=$('#page')
-  if(view==='tasks'||view==='memory'){
-    const tasks=view==='tasks',rows=tasks?data.tasks:data.notes
-    section.innerHTML=(tasks?title('Tareas','Marca lo que ya hiciste o pídele a Mark que organice tus pendientes.'):title('Memoria','Recuerdos y preferencias guardados en Markdown. Puedes abrir la carpeta en Obsidian.'))+
-    '<form id="add" class="row"><input required maxlength="600" placeholder="'+(tasks?'Añadir una tarea':'¿Qué quieres que recuerde?')+'"><button class="primary">'+icon('plus')+' Añadir</button></form>'+
-    '<h3>'+(tasks?'Mi lista':'Recuerdos')+'</h3>'+rows.map(r=>'<div class="item">'+(tasks?'<input type="checkbox" aria-label="Completar tarea" data-task="'+r.id+'" '+(r.done?'checked':'')+'>':'<i class="lilac">'+icon('sticky-note')+'</i>')+
-    '<span class="'+(r.done?'done':'')+'">'+esc(r.text)+'</span>'+(!tasks?'<button data-forget="'+r.id+'" title="Archivar recuerdo">'+icon('archive')+'</button>':'')+'</div>').join('')+
-    (!rows.length?'<p>'+(tasks?'Aún no tienes tareas.':'Tu memoria está vacía.')+'</p>':'')+
-    (tasks?'<h3>Temporizadores</h3><p>Mantén Mark abierto para recibir los avisos a tiempo.</p><button class="secondary" data-timer="25">'+icon('timer')+' Concentración · 25 min</button> <button class="secondary" data-timer="5">Descanso · 5 min</button>'+data.timers.map(t=>'<div class="item"><span>'+esc(t.label)+'</span><b id="t'+t.id+'"></b><button title="Descartar" data-stop="'+t.id+'">'+icon('x')+'</button></div>').join(''):'<h3>Carpeta de memoria</h3><p>'+esc(data.config.vault)+'</p><button class="secondary" data-view="settings">Cambiar carpeta</button>')
-    $('#add').onsubmit=e=>{e.preventDefault();const v=$('#add input').value.trim();if(v)organize((tasks?'Tarea: ':'Recuerda que ')+v)}
-    tick()
+  section.classList.toggle('task-page',view==='tasks')
+  if(view==='tasks'){
+    TaskUI.render()
+  }else if(view==='memory'){
+    section.innerHTML=title('Memoria','Recuerdos y preferencias guardados en Markdown. Puedes abrir la carpeta en Obsidian.')+
+      '<form id="add" class="row"><input required maxlength="600" placeholder="¿Qué quieres que recuerde?"><button class="primary">'+icon('plus')+' Añadir</button></form>'+
+      '<h3>Recuerdos</h3>'+data.notes.map(r=>'<div class="item"><i class="lilac">'+icon('sticky-note')+'</i><span>'+esc(r.text)+'</span><button data-forget="'+esc(r.id)+'" title="Archivar recuerdo">'+icon('archive')+'</button></div>').join('')+
+      (!data.notes.length?'<p>Tu memoria está vacía.</p>':'')+'<h3>Carpeta de memoria</h3><p>'+esc(data.config.vault)+'</p><button class="secondary" data-view="settings">Cambiar carpeta</button>'
+    $('#add').onsubmit=e=>{e.preventDefault();const v=$('#add input').value.trim();if(v)organize('Recuerda que '+v)}
   }else if(view==='team'){
-    section.innerHTML=title('Agentes','Mark consulta a los especialistas según tu petición. Todos usan el modelo local elegido. Personaliza sus instrucciones en la memoria.')+
-    '<div class="grid">'+team.map(([name,role,desc,symbol,color])=>'<div class="card"><div class="row"><i class="'+color+'">'+icon(symbol)+'</i><b>'+name+'</b> · '+role+'</div><small>'+desc+'</small><div class="row"><button data-agent="'+name+'" class="secondary">Consultar</button><button data-teach="'+name+'">Enseñar</button></div></div>').join('')+'</div><h3>Reúne al equipo</h3><button class="primary" data-agent="equipo">Consultar a cuatro especialistas</button>'
+    section.innerHTML='<div id="agents"></div>'
+    renderAgents($('#agents'))
   }else if(view==='help'){
-    section.innerHTML=title('Guía de comandos','Elige un ejemplo para editarlo antes de enviarlo. Usa una orden por mensaje. Las acciones sobre tu equipo requieren confirmación.')+Object.entries(examples).map(([label,list])=>'<h3>'+label+'</h3>'+list.map(v=>'<div class="item"><span>'+v+'</span><button title="Probar" data-example="'+v+'">'+icon('arrow-up-right')+'</button></div>').join('')).join('')
+    section.innerHTML=title('Guía de comandos','Elige un ejemplo para editarlo antes de enviarlo. Usa una orden por mensaje. Las acciones sobre tu equipo requieren confirmación.')+Object.entries(examples).map(([label,list])=>'<h3>'+label+'</h3>'+list.map(v=>'<div class="item"><span>'+esc(v)+'</span><button title="Probar" data-example="'+esc(v)+'">'+icon('arrow-up-right')+'</button></div>').join('')).join('')
   }else if(view==='settings')settings()
 }
 function navigate(name){
@@ -206,6 +201,7 @@ function navigate(name){
   $('#panel').hidden=name==='chat'
   document.querySelectorAll('aside [data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view))
   if(name==='chat'){renderChat();resize()}
+  else if(name==='tasks'){endVoiceMode();panel();$('#panel').scrollTop=0;TaskAlerts.poll()}
   else{
     endVoiceMode()
     panel();$('#panel').scrollTop=0
@@ -214,20 +210,31 @@ function navigate(name){
 }
 async function refreshSystem(){
   system=await api('system')
-  $('#model-text').textContent=data.config.model||system.models[0]||'Sin modelo'
-  $('#model').title='Configurar modelo local'
-  if(!system.models.length)$('#privacy').innerHTML='<button data-view="settings">Activa la IA local en Ajustes '+icon('arrow-right')+'</button>'
-  else $('#privacy').textContent='Tus conversaciones se guardan en este dispositivo'
+  $('#model b').textContent=system.agent_name
+  $('.hero em').textContent=system.agent_name
+  $('#model-text').textContent=system.model_name||'Sin modelo'
+  if(system.warning)toast(system.warning)
+  $('#model').title='Configurar modelo'
+  if(!system.model_name)$('#privacy').innerHTML='<button data-view="settings">Activa la IA local en Ajustes '+icon('arrow-right')+'</button>'
+  else $('#privacy').textContent='El historial se guarda en este navegador'
 }
 function settings(){
   $('#page').innerHTML=title('Ajustes','Mark funciona en el equipo donde lo iniciaste.')+
-    '<div class="card" id="models"></div><h3>Memoria y archivos</h3><form id="config" class="card">'+
+    '<div class="card"><label class="row"><input type="checkbox" id="dark">Modo oscuro</label></div><div id="catalog"></div><h3>Descargas locales</h3><div class="card" id="models"></div><h3>Memoria y archivos</h3><form id="config" class="card">'+
     [['vault','Bóveda de Obsidian o carpeta de memoria'],['folder','Carpeta de trabajo']].map(([k,label])=>'<label for="'+k+'">'+label+'</label><div class="row"><input id="'+k+'" required value="'+esc(data.config[k])+'"><button type="button" title="Elegir carpeta" class="secondary" data-browse="'+k+'">'+icon('folder-open')+'</button></div>').join('')+
     '<small>Elige carpetas existentes. Mark crea una subcarpeta Kowalski en tu bóveda. Cambiar de ruta conserva los archivos en su ubicación anterior.</small>'+
     '<label class="row"><input type="checkbox" id="journal" '+(data.config.journal?'checked':'')+'>Copiar mensajes y respuestas al diario de Obsidian</label><small>Solo texto, sin imágenes ni resultados de confirmaciones. Si sincronizas la bóveda, las copias también se sincronizan.</small>'+
     '<div><button class="primary">Guardar carpetas y diario</button></div></form>'+
-    '<h3>Voz y vídeo</h3><div class="card"><b>'+(system.voice?'Dictado local activo · Vosk':'Dictado del navegador')+'</b><small>'+(system.voice?'El audio se procesa en tu equipo.':'Tu navegador puede procesar audio en internet. Instala Vosk para dictar sin conexión. Consulta VOICE.md.')+'</small>'+(system.voice?'':'<button class="secondary" id="install-voice">Instalar dictado local</button>')+'<b>FFmpeg · '+(system.ffmpeg?'disponible':'pendiente de instalar')+'</b></div>'+
+    '<h3>Voz del asistente</h3><div id="speech"></div><h3>Dictado y vídeo</h3><div class="card"><b>'+(system.voice?'Dictado local activo · Vosk':'Dictado del navegador')+'</b><small>'+(system.voice?'El audio se procesa en tu equipo.':'Tu navegador puede procesar audio en internet. Instala Vosk para dictar sin conexión. Consulta VOICE.md.')+'</small>'+(system.voice?'':'<button class="secondary" id="install-voice">Instalar dictado local</button>')+'<b>FFmpeg · '+(system.ffmpeg?'disponible':'pendiente de instalar')+'</b></div>'+
     '<h3>Privacidad</h3><p>Las conversaciones permanecen en este navegador. Borrarlas aquí conserva los recuerdos, las tareas y los diarios ya escritos en tu bóveda.</p><button id="clear" class="secondary">Borrar historial del navegador</button>'
+  $('#dark').checked=document.documentElement.dataset.theme==='dark'
+  $('#dark').onchange=e=>{
+    const theme=e.target.checked?'dark':'light'
+    document.documentElement.dataset.theme=theme
+    localStorage.setItem('theme',theme)
+  }
+  renderCatalog($('#catalog'))
+  renderSpeech($('#speech'))
   renderModels()
   $('#config').onsubmit=async e=>{
     e.preventDefault()
@@ -261,11 +268,9 @@ function renderModels(){
   const choices=[['Ligero','400 MB'],['Recomendado','2,5 GB'],['Visión','2 GB']]
   el.innerHTML='<div class="row"><b>Ollama · '+(system.online?'conectado':'sin conexión')+'</b><div class="spacer"></div><button id="refresh" title="Actualizar">'+icon('refresh-cw')+'</button></div>'+
     (!system.online?'<p><a target="_blank" rel="noopener noreferrer" href="https://ollama.com/download">Instala Ollama</a>, ábrelo y pulsa actualizar. Sin él puedes usar notas, tareas y acciones locales.</p>':
-    '<label for="choice">Modelo de conversación</label><select id="choice"><option value="">Automático</option>'+system.models.map(m=>'<option '+(m===data.config.model?'selected':'')+'>'+esc(m)+'</option>').join('')+'</select>'+
     '<small>Sin tarifas por token. El tamaño de cada descarga es aproximado. La velocidad depende de tu equipo.</small>'+
     system.choices.map((m,i)=>'<div class="item"><span>'+esc(m)+'<br><small>'+choices[i][0]+' · '+choices[i][1]+'</small></span>'+(system.models.includes(m)?'Instalado':'<button class="secondary" data-pull="'+m+'">'+icon('download')+' Descargar</button>')+'</div>').join('')+'<div id="progress"></div>')
-  if($('#choice'))$('#choice').onchange=()=>save({...data.config,model:$('#choice').value})
-  $('#refresh').onclick=()=>refreshSystem().then(renderModels).catch(fail)
+  $('#refresh').onclick=()=>refreshSystem().then(()=>{renderModels();if($('#catalog'))renderCatalog($('#catalog'))}).catch(fail)
   progress()
 }
 async function save(config){
@@ -282,7 +287,7 @@ function progress(){
   if(d.running)poll=setTimeout(async()=>{
     try{
       await sync()
-      if(!data.download.running){await refreshSystem();renderModels();toast(data.download.status)}
+      if(!data.download.running){await refreshSystem();renderModels();if($('#catalog'))renderCatalog($('#catalog'));toast(data.download.status)}
       else progress()
     }catch(e){fail(e)}
   },1500)
@@ -340,8 +345,8 @@ document.addEventListener('click',async e=>{
     if(d.start==='screen')capture()
     if(d.start==='web'){draft('Abre YouTube');send()}
     if(d.start==='day'){
-      if(!data.tasks.some(t=>!t.done))navigate('tasks')
-      else{draft(system.models.length?'@Vega Organiza mi día por prioridades a partir de mis tareas pendientes.':'Tareas pendientes');send()}
+      if(!data.tasks.some(TaskUI.pending))navigate('tasks')
+      else{draft(system.model_name?'@Vega Organiza mi día por prioridades a partir de mis tareas pendientes.':'Tareas pendientes');send()}
     }
     if(d.agent)draft('@'+d.agent+' ')
     if(d.teach)draft('Enseña a '+d.teach+': ')
@@ -366,9 +371,6 @@ document.addEventListener('click',async e=>{
     }
   }catch(err){fail(err)}
 })
-document.addEventListener('change',e=>{
-  if(e.target.dataset.task)organize((e.target.checked?'Completa':'Reabre')+' la tarea '+e.target.dataset.task)
-})
 async function boot(){
   try{
     await sync();await refreshSystem()
@@ -378,4 +380,5 @@ async function boot(){
     fail(e)
   }
 }
-boot()
+document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')
+document.addEventListener('DOMContentLoaded',boot)

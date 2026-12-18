@@ -1,8 +1,33 @@
-# Dictado privado en español
+# La voz de Mark
+
+## Escuchar respuestas
+
+Pulsa el altavoz de una respuesta para escucharla. El altavoz superior activa la lectura automática. En **Modo voz**, Mark lee sus respuestas y vuelve a escuchar. Pulsa **Esc** para detener la lectura.
+
+Por defecto Mark usa una voz de español instalada en tu sistema que el navegador identifica como local. Puedes probarla en **Ajustes → Voz del asistente → Guardar y probar**. Si no hay una voz disponible, las respuestas siguen en pantalla.
+
+### Conectar una API de voz opcional
+
+1. Activa **Usar una API de voz** y selecciona el formato del servicio en **Ajustes → Voz del asistente**.
+2. Escribe la URL. Usa HTTPS con un servidor público o HTTP en el propio equipo, por ejemplo `http://127.0.0.1:8880/v1/audio/speech` si ya tienes un servicio compatible en ese puerto. Evita poner la clave en la dirección. Mark rechaza credenciales, parámetros de consulta, fragmentos y redirecciones.
+3. Si tu proveedor requiere autenticación, elige la cabecera y escribe la clave. **Authorization · Bearer** añade el prefijo automáticamente. **X-API-Key** y **xi-api-key** envían la clave sin prefijo.
+4. Pulsa **Guardar y probar** y confirma la conexión. Mark envía una frase de prueba. Si falla, intenta leerla con una voz local. Para volver al modo local, desmarca la API y guarda los cambios.
+
+| Formato | Dirección y datos de la petición POST en JSON |
+|---|---|
+| Compatible con OpenAI | URL completa del servicio de síntesis. Usa los campos `input`, `model` y `voice`. Configura el modelo y el nombre de voz que admite tu proveedor. |
+| ElevenLabs | URL base hasta `/v1/text-to-speech`. Mark añade el ID de voz a la ruta y envía `text` y `model_id`. |
+| JSON simple | URL completa de un servicio que recibe `{"text":"Hola"}`. |
+
+El servicio debe devolver audio binario reproducible por tu navegador, como `audio/mpeg` o `audio/wav`, de hasta 6 MB. Cada lectura cubre los primeros 1600 caracteres. Un fallo de conexión, autenticación o reproducción activa el intento de lectura local.
+
+**Privacidad y costes.** La API recibe el texto leído, que puede contener avisos, notas o datos personales. Elige un servicio de confianza y consulta sus tarifas. El dictado del micrófono se configura por separado. La clave se guarda sin cifrar en el archivo privado `speech.key` dentro de la carpeta de configuración de Mark. Protege esa carpeta y evita sincronizarla. La interfaz solo indica si hay una clave. Cambiar de dirección, formato o cabecera descarta la clave guardada. Para eliminarla manualmente, marca **Eliminar la clave al guardar** y pulsa **Guardar voz**.
+
+## Dictado privado en español
 
 Mark puede convertir tu voz en texto en el mismo equipo con [Vosk](https://alphacephei.com/vosk/). La instalación requiere internet una vez. Para dictar, este motor usa el micrófono autorizado en el navegador y procesa grabaciones de hasta 45 segundos. El motor local no guarda el audio en disco. El texto enviado a Mark se trata como cualquier mensaje escrito, según tus ajustes de memoria.
 
-## Instalación opcional
+### Instalación opcional
 
 La opción más sencilla es **Ajustes → Instalar dictado local**. Si prefieres la terminal, sigue estos pasos.
 
@@ -17,7 +42,7 @@ Mark descarga el modelo español pequeño de Vosk 0.42 (unos 40 MB), comprueba s
 
 **Revisa la transcripción antes de enviar.** Prueba en un lugar tranquilo con «Recuerda que vivo en Colombia». Los nombres ingleses y las cifras pueden ser difíciles de reconocer. Si eliges dictado del navegador, su proveedor podría procesar tu audio en línea.
 
-## Si algo falla
+### Si algo falla
 
 - En Linux, si falta `venv` o `ensurepip`, instala el paquete de entornos virtuales de tu versión de Python. En Debian y Ubuntu suele ser `python3-venv`.
 - Si la descarga no funciona, puedes obtener [el ZIP de Vosk en español](https://alphacephei.com/vosk/models/vosk-model-small-es-0.42.zip) y copiarlo junto a `voice.py`. Añade `--zip vosk-model-small-es-0.42.zip` al comando de instalación. El instalador sigue comprobando la integridad y necesita acceso a PyPI para las dependencias.

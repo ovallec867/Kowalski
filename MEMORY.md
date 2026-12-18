@@ -17,12 +17,12 @@ Elige una carpeta privada como bóveda de Mark. Si ya usas Obsidian, elige la mi
 | Reabre la tarea llamar al dentista | Desmarca la casilla. |
 | Olvida trabajo en Bogotá | Archiva ese recuerdo. |
 
-También puedes usar el identificador de ocho caracteres en lugar del título. Es útil cuando varias tareas se llaman igual. Cada entrada admite hasta 2000 caracteres en una sola línea. Las listas del chat muestran hasta 30 resultados. Las tareas son una lista local sin alarmas.
+También puedes usar el identificador de ocho caracteres en lugar del título. Es útil cuando varias tareas se llaman igual. Cada entrada admite hasta 2000 caracteres en una sola línea. Las listas del chat muestran hasta 30 resultados. Las [tareas](TASKS.md) admiten recordatorios y repeticiones.
 
 ## Cómo editar la memoria
 
-- En `Kowalski/Recuerdos.md` puedes ajustar las notas y las preferencias para @Mark, @Ada, @Vega, @Luna, @Iris y @Bruno. Por ejemplo, escribe «Enséñale a Vega que calcule en pesos colombianos». Estas preferencias sirven de contexto cuando Mark consulta al modelo. Los pesos del modelo permanecen intactos.
-- En `Kowalski/Tareas.md` puedes marcar casillas directamente desde Obsidian. Conserva la primera línea y los identificadores como `^km-a1b2c3d4`. Las ediciones guardadas se leen en la siguiente consulta.
+- En `Kowalski/Recuerdos.md` puedes ajustar las notas y las preferencias para @Mark, @Ada, @Vega, @Luna, @Iris, @Bruno y tus agentes personalizados. Por ejemplo, escribe «Enséñale a Vega que calcule en pesos colombianos». Estas preferencias sirven de contexto cuando Mark consulta al modelo. Los pesos del modelo permanecen intactos.
+- En `Kowalski/Tareas.md` puedes marcar casillas directamente desde Obsidian. Conserva la primera línea y los identificadores como `^km-a1b2c3d4`. Mantén el comentario de metadatos junto a cada tarea. Mark vuelve a leer los cambios guardados mientras está abierto.
 - Si activas el diario, el historial se guarda como texto en `Kowalski/Diario/AAAA-MM-DD.md`. El diario queda fuera de la búsqueda de recuerdos y del contexto que genera este módulo.
 - «Olvida» deja el texto marcado con `#archivado` para poder recuperarlo. Puedes quitar el prefijo `> #archivado ` en tu editor. Para borrar información de forma permanente, elimina la línea archivada y revisa también el historial de conversación, el diario y cualquier copia sincronizada.
 

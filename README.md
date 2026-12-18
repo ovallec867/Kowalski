@@ -2,7 +2,7 @@
 
 Mark es un asistente personal en español para tu computador. Puedes hablarle, escribirle, guardar información en Markdown y confirmar acciones sobre tu escritorio. El servidor escucha solo en tu equipo. Puedes usar los comandos básicos sin cuenta, sin claves y sin instalar una IA.
 
-[Descargar ZIP desde GitHub](https://github.com/ovallec867/Kowalski/archive/refs/heads/main.zip) · [Instalación paso a paso](INSTALL.md) · [Comandos](ACTIONS.md) · [Modelos locales](MODELS.md) · [Memoria](MEMORY.md) · [Dictado](VOICE.md)
+[Descargar ZIP desde GitHub](https://github.com/ovallec867/Kowalski/archive/refs/heads/main.zip) · [Instalación paso a paso](INSTALL.md) · [Comandos](ACTIONS.md) · [Agentes y modelos](CATALOG.md) · [Modelos locales](MODELS.md) · [Tareas](TASKS.md) · [Memoria](MEMORY.md) · [Voz](VOICE.md)
 
 ![Pantalla principal de Mark con su modelo local](docs/mark.png)
 
@@ -18,6 +18,13 @@ Para instalarlo con OpenCode o Codex en tu portátil, copia esta petición en el
 
 > Instala y ejecuta Mark desde https://github.com/ovallec867/Kowalski en este equipo. Sigue INSTALL.md. Si ya tienes el repositorio, usa esa carpeta. Comprueba Python, inicia el asistente y prueba sus comandos. Ayúdame a instalar Ollama, Qwen 3 de 4B, la voz de Vosk y FFmpeg cuando sean compatibles. Pregúntame antes de instalar paquetes o descargar modelos y conserva mis archivos y configuraciones.
 
+## Personaliza tu espacio
+
+- En **Ajustes** puedes cambiar el modo oscuro. La primera vez se usa el tema del sistema. Tu elección queda en este navegador.
+- En **Agentes** crea un especialista o edita cualquiera de los originales. Define qué hace y elige un modelo del [catálogo de Ajustes](CATALOG.md). Para llevarte una definición de modelo de un equipo a otro puedes adaptar el ejemplo JSON. Los pesos de Ollama se descargan por separado.
+- En **Ajustes → Voz del asistente** puedes habilitar un servidor de síntesis de voz y usar **Guardar y probar**. Si el proveedor falla, Mark busca una voz española local en el navegador. El [dictado y la lectura](VOICE.md) se configuran por separado.
+- En **Tareas** elige lista, Kanban, calendario o tabla. Los proyectos, el progreso y los avisos se calculan desde el [Markdown de la bóveda](TASKS.md). Abre una tarea para ver sus subtareas, duplicarla, archivarla o eliminarla. El archivo de tareas existente se conserva. Haz una copia de tu bóveda antes de actualizar si sincronizas desde varios equipos.
+
 ## Ideas para probar
 
 | Di o escribe | Resultado esperado |
@@ -27,7 +34,7 @@ Para instalarlo con OpenCode o Codex en tu portátil, copia esta petición en el
 | Tarea preparar mi propuesta comercial | Crea una tarea con casilla en Markdown |
 | Recuérdame en 25 minutos descansar | Un temporizador persistente. Mantén la página abierta para que avise a tiempo |
 | Enseña a Vega: usa pesos colombianos | Guarda una preferencia para futuras conversaciones |
-| @equipo Evalúa mi idea de vender cursos de diseño | Ada, Luna, Vega y Bruno aportan ideas que Mark integra con el modelo local |
+| @equipo Evalúa mi idea de vender cursos de diseño | Ada, Luna, Vega y Bruno aportan ideas que Mark integra con el modelo elegido |
 | Abre mi carpeta | Muestra dónde colocar documentos, imágenes y vídeos |
 | Crea el archivo ideas.txt con Mi primer guion | Crea un archivo nuevo tras la confirmación |
 | Calcula el hash de ideas.txt | Devuelve un SHA-256 para comprobar integridad |
@@ -41,7 +48,7 @@ Pulsa **Pantalla** para compartir una sola captura o **+** para adjuntar una ima
 - Las conversaciones de texto se guardan en el navegador. Puedes eliminarlas en **Ajustes**. No se conservan imágenes en el historial persistente de Mark. Evita enviar contraseñas o datos que no quieras guardar.
 - Los recuerdos y tareas se escriben dentro de `Kowalski` en tu bóveda. Puedes activar una copia de mensajes y respuestas al diario. Si sincronizas esa carpeta, los datos pueden salir del equipo a través de tu servicio de sincronización. Archivar un recuerdo lo desactiva y lo conserva como cita.
 - La configuración inicial usa `~/.kowalski` en tu carpeta de usuario. El historial, las notas y los ajustes locales se almacenan sin cifrado propio. Protege tu sesión del sistema operativo.
-- La IA usa Ollama en el bucle local, puerto 11434. En modo automático puede compartir con el modelo local fragmentos recientes de la conversación, tareas y recuerdos relevantes. Los agentes aplican preferencias y consultan el mismo modelo con instrucciones distintas. No modifican los pesos del modelo.
+- El modo automático usa Ollama local en el puerto 11434. Los agentes pueden usar modelos diferentes. Si asignas una API, el proveedor puede recibir historial, instrucciones, tareas, recuerdos y aportaciones del equipo. El agente visual también puede enviar imágenes. Una API de voz recibe el texto que se lee en voz alta. Los proveedores externos pueden cobrar por el uso. Los perfiles y las claves de API se guardan en el equipo, sin cifrado propio, fuera de la bóveda predeterminada. No modifican los pesos del modelo.
 - El dictado del navegador y algunas voces del sistema pueden usar servicios externos. Instala Vosk para reconocimiento local. La lectura en voz alta depende de las voces disponibles. El audio sintético, los acentos, los nombres y las cifras pueden generar errores. Usa dictado editable para información importante.
 - El modelo responde con texto. Solo las órdenes reconocidas pueden solicitar acciones en el equipo. La confirmación caduca en tres minutos y solo admite un uso. Las notas, tareas y temporizadores se actualizan directamente. Las búsquedas aprobadas envían los términos al sitio elegido.
 
@@ -56,5 +63,7 @@ Mark abre páginas y programas conocidos. Para cuentas, compras y descargas de j
 ## Desarrollo
 
 Desde la raíz, ejecuta `python3 -m unittest -v` y `python3 mark.py`. En Windows puedes usar `py -3` en lugar de `python3`. Las pruebas HTTP y de memoria usan carpetas temporales. La integración de vídeo requiere FFmpeg y ffprobe. Para un perfil de prueba indica `--home /ruta/a/una/carpeta`, un puerto diferente con `--port 8766` y opcionalmente `--no-browser`. El motor de voz y Ollama siguen siendo del usuario del sistema.
+
+La comprobación visual opcional se ejecuta con `python3 checks/browser.py` si ya tienes Playwright para Python y Chromium. Usa un perfil temporal, un servidor en bucle local y datos de prueba.
 
 En la interfaz se incluyen [Inter](licenses/Inter.txt) y [los iconos Lucide](licenses/Lucide.txt). La organización funcional de [Dino](https://github.com/omarzamurai/dino) sirvió de referencia. La implementación de Kowalski es independiente.

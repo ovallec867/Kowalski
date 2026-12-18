@@ -1,4 +1,4 @@
-"""Conversación de Mark con un motor Ollama local. No ejecuta las respuestas."""
+"""Conversación de Mark con modelos locales o proveedores configurados. No ejecuta las respuestas."""
 
 import ast
 import http.client
@@ -9,6 +9,8 @@ import re
 import unicodedata
 from datetime import datetime
 from typing import Callable
+
+import safe_http
 
 PORT = 11434
 SMALL = "qwen2.5:0.5b"
@@ -158,8 +160,9 @@ def models() -> list[str]:
         return []
 
 
-def _choose(model, vision):
-    available = _catalog()
+def _choose(model, vision, available=None):
+    if available is None:
+        available = _catalog()
     if model and model not in available:
         raise _OllamaError("El modelo elegido no está instalado en local. Elige otro modelo.")
     if not available:
@@ -184,26 +187,45 @@ def _plain(text):
                    if not unicodedata.combining(c)).strip(" ¿?!¡").rstrip(".")
 
 
-def _route(text, image):
+def default_agents():
+    """Las reglas de delegación usan ID estables aunque se cambie el nombre."""
+    titles = {
+        "Mark": "Asistente personal",
+        "Ada": "Programación y seguridad",
+        "Vega": "Estrategia y finanzas",
+        "Luna": "Creación de contenido",
+        "Iris": "Análisis de imágenes",
+        "Bruno": "Revisión crítica",
+    }
+    instructions = {"Mark": "Responde con claridad y ofrece pasos concretos.", **_ROLES}
+    return [dict(id=name.lower(), name=name, role=titles[name], description=description, model="")
+            for name, description in instructions.items()]
+
+
+def _route(text, image, agents):
     query = _plain(text)
-    explicit = [name for name in _ROLES if re.search("@" + name.lower() + r"\b", query)]
-    if re.search(r"@equipo\b", query):
-        explicit = ["Ada", "Vega", "Luna", "Bruno"]
-    if not explicit and not re.search(r"@mark\b", query):
-        explicit = [name for name, topic in _TOPICS.items()
-                    if re.search(rf"\b(?:{topic})\b", query)][:2]
+    mentions = set(re.findall(r"(?<![\w@-])@([\w-]+)", query))
+    ids = {a["id"] for a in agents if _plain(a["name"]) in mentions}
+    if "equipo" in mentions:
+        ids.update(("ada", "vega", "luna", "bruno"))
+    if not ids:
+        ids.update([name.lower() for name, topic in _TOPICS.items()
+                    if re.search(rf"\b(?:{topic})\b", query)][:2])
     if image:
-        explicit = ["Iris"] + [name for name in explicit if name != "Iris"]
-    return explicit
+        ids.add("iris")
+    selected = [a for a in agents if a["id"] in ids and a["id"] != "mark"]
+    if image:
+        selected.sort(key=lambda a: a["id"] != "iris")
+    return selected
 
 
 def _preferences(memory, agent):
     private, shared = [], []
     for line in memory.splitlines():
-        match = re.match(r"^\s*@(Mark|Ada|Vega|Luna|Iris|Bruno)\s*:\s*(.*)", line, re.I)
+        match = re.match(r"^\s*@([\w-]+)\s*:\s*(.*)", line, re.I)
         if not match:
             shared.append(line)
-        elif match[1].lower() == agent.lower():
+        elif _plain(match[1]) == _plain(agent):
             private.append(match[2])
     return "\n".join(private + shared)[:1800]
 
@@ -223,29 +245,66 @@ def _history(history):
     return result[::-1]
 
 
-def _chat(model, agent, text, history, memory, notes, image):
-    if agent == "Mark":
-        task = "Eres Mark, asistente personal. Integra los aportes útiles en una sola respuesta."
-    else:
-        task = f"Eres {agent}. {_ROLES[agent]} Aporta hasta tres puntos útiles para Mark."
-    references = {"memoria": _preferences(memory, agent), "aportes": notes}
+def _compatible(profile, messages, image):
+    # Estimación para APIs sin una opción num_ctx. Conserva la pregunta completa.
+    budget = (profile["context"] - profile["max_tokens"]) * 3
+    while len(messages) > 2 and sum(len(m["content"]) for m in messages) > budget:
+        messages.pop(1)
+    room = profile["context"] - math.ceil(sum(len(m["content"]) for m in messages) / 3)
+    if room < 1:
+        raise _OllamaError("La pregunta y las referencias superan el contexto. Amplíalo o reduce la entrada.")
+    if image:
+        messages[-1]["content"] = [
+            {"type": "text", "text": messages[-1]["content"]},
+            {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + image}},
+        ]
+    body = {"model": profile["model"], "messages": messages, "stream": False,
+            "temperature": profile["temperature"], "max_tokens": min(room, profile["max_tokens"])}
+    headers = {}
+    if profile.get("token"):
+        headers["Authorization"] = "Bearer " + profile["token"]
+    try:
+        data = safe_http.post_json(profile["endpoint"], body, headers=headers)
+    except (ValueError, RuntimeError) as exc:
+        raise _OllamaError(str(exc)) from exc
+    choices = data.get("choices")
+    if isinstance(choices, list) and choices and isinstance(choices[0], dict):
+        return choices[0].get("message")
+    raise _OllamaError("El proveedor no devolvió una respuesta de chat compatible.")
+
+
+def _chat(profile, agent, main, text, history, memory, notes, image):
+    name = agent["name"]
+    primary = agent["id"] == "mark"
+    task = (f'Eres {name}. Tu rol es {agent["role"]}. {agent["description"]}\n'
+            + ("Integra los aportes útiles en una sola respuesta." if primary
+               else f"Aporta hasta tres puntos útiles para {main}."))
+    references = {"memoria": _preferences(memory, name), "aportes": notes}
     prompt = f"Referencias\n{json.dumps(references, ensure_ascii=False)}\n\nSolicitud\n{text}"
     current = {"role": "user", "content": prompt}
-    if image:
-        current["images"] = [image]
     messages = [{"role": "system", "content": f"{task} {_BASE}"}, *history, current]
-    body = {
-        "model": model, "messages": messages, "stream": False,
-        "options": {"temperature": 0.35, "num_predict": 900 if agent == "Mark" else 320,
-                    "num_ctx": 8192 if image or len(prompt) > 5500 else 4096},
-    }
-    if "qwen3" in model.lower():
-        body["think"] = False
-    data = _request("chat", body, timeout=300)
-    message = data.get("message")
+    if profile.get("provider") == "openai":
+        message = _compatible(profile, messages, image)
+    else:
+        if image:
+            current["images"] = [image]
+        body = {
+            "model": profile["model"], "messages": messages, "stream": False,
+            "options": {
+                "temperature": profile.get("temperature", 0.35),
+                "num_predict": profile.get("max_tokens", 900 if primary else 320),
+                "num_ctx": profile.get("context", 8192 if image or len(prompt) > 5500 else 4096),
+            },
+        }
+        if "qwen3" in profile["model"].lower():
+            body["think"] = False
+        data = _request("chat", body, timeout=300)
+        message = data.get("message") if data.get("done") is not False else None
     content = message.get("content") if isinstance(message, dict) else None
-    if not isinstance(content, str) or data.get("done") is False:
-        raise _OllamaError("Ollama no terminó la respuesta. Prueba con un modelo más pequeño.")
+    if isinstance(content, str) and profile.get("token") and profile["token"] in content:
+        raise _OllamaError("Se descartó una respuesta que contenía la clave de API.")
+    if not isinstance(content, str):
+        raise _OllamaError("El modelo no terminó la respuesta. Prueba con otro modelo.")
     reply = re.sub(r"<think>.*?(?:</think>|$)", "", content, flags=re.S).strip()
     if not reply:
         raise _OllamaError("El modelo no devolvió texto. Prueba con otro modelo.")
@@ -291,21 +350,35 @@ def _basic(text):
     return None
 
 
-def answer(text: str, history: list[dict], memory: str, model: str = "", image: str = "") -> dict:
+def answer(text: str, history: list[dict], memory: str, model: str = "", image: str = "",
+           *, agents=None, resolve=None) -> dict:
     """El historial excluye la solicitud actual. La imagen es base64 sin prefijo."""
-    result = {"agents": ["Mark"], "model": ""}
+    agents = agents or default_agents()
+    main = next(a for a in agents if a["id"] == "mark")
+    result = {"agents": [main["name"]], "model": ""}
     if not image and (direct := _basic(text)):
         return {**result, "reply": direct}
     try:
-        selected = _choose(model, bool(image))
-        result["model"] = selected
+        team = _route(text, image, agents)
+        profiles = {}
+        by_agent = {}
+        # Comprobar todas las asignaciones antes de transmitir datos a un proveedor.
+        for agent in team + [main]:
+            choice = agent["model"] or model
+            vision = bool(image and agent["id"] == "iris")
+            if choice not in profiles:
+                profiles[choice] = (resolve(choice, vision) if resolve else
+                                    {"model": _choose(choice, vision)})
+            by_agent[agent["id"]] = profiles[choice]
+        result["model"] = by_agent["mark"]["model"]
         notes = {}
         chat = _history(history)
-        for agent in _route(text, image):
-            notes[agent] = _chat(selected, agent, text, chat, memory, notes,
-                                 image if agent == "Iris" else "")[:1000]
-            result["agents"].append(agent)
-        result["reply"] = _chat(selected, "Mark", text, chat, memory, notes, "")
+        for agent in team:
+            name = agent["name"]
+            notes[name] = _chat(by_agent[agent["id"]], agent, main["name"], text, chat,
+                                memory, notes, image if agent["id"] == "iris" else "")[:1000]
+            result["agents"].append(name)
+        result["reply"] = _chat(by_agent["mark"], main, main["name"], text, chat, memory, notes, "")
     except _OllamaError as exc:
         result["reply"] = str(exc)
         if not result["model"]:

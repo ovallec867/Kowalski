@@ -10,25 +10,17 @@ function soundIcon(){
 soundIcon()
 $('#sound').onclick=()=>{
   sayReplies=!sayReplies
-  if(!sayReplies)window.speechSynthesis?.cancel()
+  if(!sayReplies)stopSpeech()
   localStorage.setItem('speak',sayReplies?'yes':'no')
   soundIcon()
 }
-function speak(text){
-  if(!window.speechSynthesis){endVoiceMode();return toast('Este navegador no incluye lectura de voz.')}
-  speechSynthesis.cancel()
-  const message=new SpeechSynthesisUtterance(text.replace(/[*#`]/g,'').slice(0,1600))
-  const voices=speechSynthesis.getVoices().filter(v=>v.lang.startsWith('es')&&v.localService)
-  message.lang='es-CO'
-  if(voices.length)message.voice=voices.find(v=>v.lang==='es-CO')||voices[0]
+async function speak(text){
   const run=voiceRun
-  message.onend=()=>setTimeout(()=>{if(voiceMode&&run===voiceRun&&!busy)listen()},400)
-  message.onerror=e=>{
-    if(!['canceled','interrupted'].includes(e.error)){
-      endVoiceMode(); toast('No hay una voz disponible. Revisa las voces de tu sistema.')
+  try{
+    if(await readSpeech(text)){
+      setTimeout(()=>{if(voiceMode&&run===voiceRun&&!busy)listen()},400)
     }
-  }
-  speechSynthesis.speak(message)
+  }catch(error){endVoiceMode();fail(error)}
 }
 function endVoiceMode(){
   voiceMode=false
@@ -107,7 +99,7 @@ async function listen(){
     if(!consent){endVoiceMode();return}
   }
   const run=voiceRun
-  window.speechSynthesis?.cancel()
+  stopSpeech()
   processing=true;updateMic(true)
   try{
     let text
@@ -129,7 +121,7 @@ async function listen(){
 $('#mic').onclick=listen
 $('#voice').onclick=$('#orb').onclick=async()=>{
   if(voiceMode){
-    endVoiceMode();window.speechSynthesis?.cancel();return
+    endVoiceMode();stopSpeech();return
   }
   if(!system||processing||busy)return
   if(input.value.trim()||attachment){toast('Envía o retira tu borrador antes de activar el modo voz.');return}
@@ -142,9 +134,9 @@ $('#voice').onclick=$('#orb').onclick=async()=>{
   listen()
 }
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){endVoiceMode();window.speechSynthesis?.cancel()}
+  if(e.key==='Escape'){endVoiceMode();stopSpeech()}
 })
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&!window.documentPictureInPicture?.window)endVoiceMode()})
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!window.documentPictureInPicture?.window){endVoiceMode();stopSpeech()}})
 
 // El panel no recibe la clave ni ejecuta acciones. Refleja el turno actual.
 const floatButton=$('#float')
@@ -157,10 +149,10 @@ floatButton.onclick=async()=>{
     const doc=win.document
     doc.title='Mark'
     doc.body.innerHTML='<style>*{box-sizing:border-box}body{margin:0;font:14px system-ui;color:white;background:#1d1a32;padding:14px}header{display:flex;align-items:center;gap:8px}img{width:26px}b{flex:1}button{font:inherit;font-size:12px;color:white;background:#6643df;padding:8px 12px;border:0;border-radius:25px;cursor:pointer}p{margin:10px 0;line-height:1.45;word-break:break-word;color:#ece7ff}</style><header><img alt="" src="mark.svg"><b>Mark</b><button id="stop">Detener voz</button><button id="back">Volver</button></header><p></p>'
-    doc.querySelector('#stop').onclick=()=>{endVoiceMode();window.speechSynthesis?.cancel()}
+    doc.querySelector('#stop').onclick=()=>{endVoiceMode();stopSpeech()}
     doc.querySelector('#back').onclick=()=>{window.focus();win.close()}
     function reflect(){
-      doc.querySelector('#stop').hidden=!(voiceMode||recording||window.speechSynthesis?.speaking)
+      doc.querySelector('#stop').hidden=!(voiceMode||recording||releaseSpeech||window.speechSynthesis?.speaking)
       const last=active?.at(-1)
       const label=last?.confirm?'Confirma en la ventana principal · ':''
       const info=busy?'Estoy trabajando…':statusVoice.textContent||label+(last?.content||'Activa el modo voz en la ventana principal para hablar mientras trabajas.')
@@ -168,6 +160,6 @@ floatButton.onclick=async()=>{
     }
     reflect()
     const interval=setInterval(reflect,250)
-    win.onpagehide=()=>{clearInterval(interval);if(document.hidden)endVoiceMode()}
+    win.onpagehide=()=>{clearInterval(interval);if(document.hidden){endVoiceMode();stopSpeech()}}
   }catch{toast('Este navegador no permite abrir el panel flotante.')}
 }

@@ -16,8 +16,10 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import actions
+import task_chat
 import brain
 from memory import Memory
+from registry import Registry
 from timers import Timers
 import voice
 
@@ -61,6 +63,8 @@ class Mark:
         self.installation = threading.Lock()
         self.pending = {}
         self.download = {}
+        self.catalog = Registry(self.home)
+        self.speech = voice.Speech(self.home)
         self.timers = Timers(self.home / "timers.json")
         self.settings = self.home / "config.json"
         for directory in ("Memoria", "Archivos"):
@@ -86,8 +90,9 @@ class Mark:
         config = dict(vault=str(vault), folder=str(work), journal=data.get("journal") is True,
                       model=model)
         with self.lock:
-            memory = Memory(vault)
-            memory.overview()
+            memory = Memory(vault, self.catalog.agent_names)
+            if save and hasattr(self, "config") and str(vault) != self.config["vault"]:
+                memory.overview()
             if save:
                 with tempfile.NamedTemporaryFile("w", dir=self.home, encoding="utf8", delete=False) as f:
                     json.dump(config, f, ensure_ascii=False, indent=2)
@@ -98,7 +103,10 @@ class Mark:
 
     def state(self):
         with self.lock:
-            return {**self.memory.overview(), "config": self.config, "warning": self.warning,
+            stamp = self.memory.task_stamp()
+            memory = self.memory.overview(tolerate_errors=True)
+            warning = memory.get("tasks_error") or memory.get("notes_error") or self.warning
+            return {**memory, "task_stamp": stamp, "config": self.config, "warning": warning,
                     "timers": self.timers.list(), "download": self.download}
 
     def pull(self, model):
@@ -129,6 +137,12 @@ class Mark:
             work = self.work
         if data.get("approve") is not True:
             return {"reply": "Acción cancelada."}
+        if entry[1]["action"] == "delete_task":
+            with self.lock:
+                if self.memory is not entry[2]:
+                    raise ValueError("La bóveda cambió. Pide de nuevo la acción.")
+                task = self.memory.tasks.mutate({**entry[1], "op": "delete", "confirm": True})
+                return {"reply": "Tarea eliminada · " + task["text"]}
         return {"reply": actions.execute(entry[1], work)}
 
     def chat(self, data):
@@ -141,7 +155,9 @@ class Mark:
         history = data.get("history", [])
         if not isinstance(history, list) or not all(isinstance(x, dict) for x in history):
             raise ValueError("Historial no válido.")
-        command = re.sub(r"^(?:oye[, ]+)?(?:mark|marc|kowalski)[, ]+", "", text, flags=re.I)
+        lead = self.catalog.lead_name()
+        prefix = rf"^(?:oye[, ]+)?(?:mark|marc|kowalski|{re.escape(lead)})[, ]+"
+        command = re.sub(prefix, "", text, flags=re.I)
         result = {}
         with self.lock:
             memory, config = self.memory, self.config
@@ -149,19 +165,19 @@ class Mark:
                 reply = self.timers.handle(command) or memory.handle(command)
                 if reply:
                     result = {"reply": reply}
-                elif proposal := actions.plan(command, self.work):
+                elif proposal := task_chat.deletion(memory.tasks, command) or actions.plan(command, self.work):
                     now = time.monotonic()
                     self.pending = {k: v for k, v in self.pending.items() if v[0] > now}
                     if len(self.pending) >= 32:
                         raise ValueError("Hay demasiadas acciones pendientes. Espera tres minutos.")
                     key = secrets.token_urlsafe(24)
-                    self.pending[key] = (now + 180, proposal)
+                    self.pending[key] = (now + 180, proposal, memory)
                     result = {"reply": proposal["summary"], "confirm": key}
         if not result:
             if not self.inference.acquire(blocking=False):
                 raise ValueError("El modelo está ocupado. Espera a que termine su respuesta.")
             try:
-                result = brain.answer(text, history, memory.context(text), config["model"], image)
+                result = self.catalog.answer(text, history, memory.context(text), config["model"], image)
             finally:
                 self.inference.release()
         if config["journal"]:
@@ -187,8 +203,53 @@ class Mark:
     def dispatch(self, route, data):
         if route == "/api/state":
             return self.state()
+        if route == "/api/tasks/watch":
+            with self.lock:
+                if (data.get("stamp") == self.memory.task_stamp()
+                        and data.get("vault") == self.config["vault"]):
+                    return {"unchanged": True}
+                return self.state()
+        if route == "/api/tasks":
+            with self.lock:
+                if data.get("vault", self.config["vault"]) != self.config["vault"]:
+                    raise ValueError("La bóveda cambió. Revisa la lista antes de guardar.")
+                item = self.memory.tasks.mutate(data)
+                return {**self.state(), "changed": item["id"]}
+        if route == "/api/catalog":
+            return self.catalog.snapshot()
+        if route == "/api/catalog/agent":
+            return self.catalog.save_agent(data)
+        if route == "/api/catalog/model":
+            return self.catalog.save_model(data)
+        if route == "/api/speech":
+            return self.speech.snapshot()
+        if route == "/api/speech/save":
+            return self.speech.save(data)
+        if route == "/api/speech/test":
+            return self.speech.synthesize(field(data, "text", 1600))
         if route == "/api/system":
-            return dict(online=brain.online(), models=brain.models(), voice=voice.available(),
+            try:
+                installed = brain._catalog()
+                online = True
+            except brain._OllamaError:
+                installed, online = [], False
+            catalog_warning = ""
+            try:
+                snapshot = self.catalog.snapshot(installed)
+            except (ValueError, OSError):
+                snapshot = {"agents": brain.default_agents(), "models": []}
+                catalog_warning = "Revisa catalog.json. Las órdenes locales siguen disponibles."
+            main = next(agent for agent in snapshot["agents"] if agent["id"] == "mark")
+            selected = main["model"] or self.config["model"]
+            enabled = [item for item in snapshot["models"] if item["active"]]
+            if selected:
+                display = next((m["name"] for m in enabled if m["id"] == selected or
+                                (m["provider"] == "ollama" and m["model"] == selected)), "Modelo inactivo")
+            else:
+                display = next((m["name"] for tag in installed for m in enabled
+                                if m["provider"] == "ollama" and m["model"] == tag), "")
+            return dict(online=online, models=installed, voice=voice.available(),
+                        agent_name=main["name"], model_name=display, warning=catalog_warning,
                         ffmpeg=bool(shutil.which("ffmpeg")), choices=[brain.SMALL, brain.MEDIUM, brain.VISION])
         if route == "/api/settings":
             self.configure(data)
@@ -234,7 +295,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Cross-Origin-Resource-Policy", "same-origin")
         self.send_header("Content-Security-Policy", "default-src 'self'; connect-src 'self'; "
-                         "img-src 'self' data: blob:; frame-ancestors 'none'; base-uri 'none'; "
+                         "img-src 'self' data: blob:; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; "
                          "form-action 'none'; object-src 'none'; style-src 'self' 'unsafe-inline'")
         self.end_headers()
         self.wfile.write(content)
@@ -262,8 +323,12 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(data, dict):
                 raise ValueError("Petición no válida.")
             result = self.server.mark.dispatch(self.path, data)
-        except (ValueError, RuntimeError, OSError) as exc:
+        except UnicodeError:
+            return self.send_body(400, {"error": "Revisa la codificación UTF-8 de los datos."})
+        except (ValueError, RuntimeError) as exc:
             return self.send_body(400, {"error": str(exc)})
+        except OSError:
+            return self.send_body(500, {"error": "Revisa los permisos y el espacio de almacenamiento."})
         except Exception as exc:
             print("Error interno:", type(exc).__name__, file=sys.stderr)
             return self.send_body(500, {"error": "Error interno de Mark. Revisa el terminal."})

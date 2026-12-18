@@ -8,14 +8,18 @@ import stat
 import tempfile
 import threading
 import unicodedata
+
 from datetime import datetime
 from pathlib import Path
+
+import task_chat
+from tasks import TaskStore
 
 _LOCK = threading.RLock()
 _NOTES = "Recuerdos.md"
 _TASKS = "Tareas.md"
 _HEADER = "<!-- Kowalski v1 -->"
-_RECORD = re.compile(r"- (?:\[([ xX])\] )?(.+) \^km-([0-9a-f]{8})")
+_RECORD = re.compile(r"- (.+) \^km-([0-9a-f]{8})")
 _AGENTS = ("Mark", "Ada", "Vega", "Luna", "Iris", "Bruno")
 _STOP = set("que con como para por del las una los mis este esta sobre puedes hacer quiero".split())
 
@@ -42,7 +46,9 @@ def _check(path: Path, *, directory: bool = False) -> bool:
 
 
 class Memory:
-    def __init__(self, vault: Path):
+    def __init__(self, vault: Path, agent_names=lambda: _AGENTS):
+        self.agent_names = agent_names
+        self.tasks = TaskStore(self, _LOCK)
         self.root = Path(os.path.abspath(Path(vault).expanduser())) / "Kowalski"
         with _LOCK:
             self._prepare(self.root)
@@ -91,127 +97,108 @@ class Memory:
             body += "\n"
         self._write(name, before, body + entry + "\n")
 
-    @staticmethod
-    def _records(name: str, data: str) -> list[dict]:
+    def task_stamp(self):
+        """Detecta reemplazos de archivo además de cambios en el contenido."""
+        with _LOCK:
+            self._prepare(self.root)
+            try:
+                st = (self.root / _TASKS).lstat()
+            except FileNotFoundError:
+                return "missing"
+            return f"{st.st_dev}-{st.st_ino}-{st.st_mtime_ns}-{st.st_ctime_ns}-{st.st_size}"
+
+    def _records(self, source=None):
+        source = self._read(_NOTES) if source is None else source
         rows = []
-        for index, line in enumerate(data.splitlines()):
-            match = _RECORD.fullmatch(line)
-            if not match:
-                continue
-            check, text, key = match.groups()
-            if (name == _TASKS) != (check is not None):
-                continue
-            row = {"id": key, "text": text, "index": index}
-            if check is not None:
-                row["done"] = check != " "
-            rows.append(row)
+        for index, line in enumerate(source.splitlines()):
+            if match := _RECORD.fullmatch(line):
+                rows.append({"id": match[2], "text": match[1], "index": index})
         return rows[::-1]
 
-    def overview(self) -> dict:
+    def overview(self, *, tolerate_errors=False) -> dict:
         with _LOCK:
             result = {}
-            for key, name in (("notes", _NOTES), ("tasks", _TASKS)):
-                rows = self._records(name, self._read(name))
-                result[key] = [{k: v for k, v in row.items() if k != "index"} for row in rows]
+            for name, reader in (("notes", self._records), ("tasks", self.tasks.list)):
+                try:
+                    rows = reader()
+                    result[name] = [{k: v for k, v in row.items() if k != "index"} for row in rows]
+                except (ValueError, OSError) as exc:
+                    if not tolerate_errors:
+                        raise
+                    result[name] = []
+                    result[name + "_error"] = str(exc)
             return result
 
-    def _add(self, name: str, body: str) -> str:
+    def _add(self, body: str) -> str:
         body = body.strip()
         if not body or len(body) > 2000:
             raise ValueError("Escribe entre 1 y 2000 caracteres.")
-        if name == _NOTES and re.match(r"\[[ xX]\] ", body):
+        if re.match(r"\[[ xX]\] ", body):
             body = "Nota: " + body
-        existing = self._records(name, self._read(name))
+        existing = self._records()
         key = secrets.token_hex(4)
         while any(row["id"] == key for row in existing):
             key = secrets.token_hex(4)
-        prefix = "- [ ] " if name == _TASKS else "- "
-        self._append(name, f"{prefix}{body} ^km-{key}")
-        label = "Tarea pendiente" if name == _TASKS else "Recuerdo guardado"
-        return f"{label} ({key}) · {body}"
+        self._append(_NOTES, f"- {body} ^km-{key}")
+        return f"Recuerdo guardado ({key}) · {body}"
 
-    def _change(self, name: str, target: str, *, done: bool = False) -> str:
-        before = self._read(name)
+    def _archive(self, target: str) -> str:
+        before = self._read(_NOTES)
         key = _fold(target.strip()).removeprefix("^km-").strip(" #.?!")
-        candidates = [r for r in self._records(name, before)
+        candidates = [r for r in self._records(before)
                       if key in (r["id"], _fold(r["text"]).strip(" #.?!"))]
         if not candidates:
             return "No encontré ese registro. Usa el identificador o el texto completo."
         if len(candidates) != 1:
             return "Hay varias coincidencias. Indica el identificador único del registro."
         row = candidates[0]
-        index = row["index"]
         lines = before.splitlines(keepends=True)
-        if name == _NOTES:
-            # Leave an ordinary, recoverable Markdown quotation outside the active records.
-            lines[index] = "> #archivado " + lines[index]
-            label = "Recuerdo archivado. Queda fuera de la memoria activa"
-        else:
-            lines[index] = ("- [x]" if done else "- [ ]") + lines[index][5:]
-            label = "Tarea completada" if done else "Tarea reabierta"
-        self._write(name, before, "".join(lines))
-        return f"{label} · {row['text']}"
+        lines[row["index"]] = "> #archivado " + lines[row["index"]]
+        self._write(_NOTES, before, "".join(lines))
+        return f"Recuerdo archivado. Queda fuera de la memoria activa · {row['text']}"
 
-    def _show(self, name: str, query: str = "", *, pending: bool = False) -> str:
-        rows = self._records(name, self._read(name))
-        if pending:
-            rows = [row for row in rows if not row["done"]]
-        if query:
-            rows = [row for row in rows if _fold(query) in _fold(row["text"])]
-        if not rows:
-            return "No encontré recuerdos." if name == _NOTES else "No hay tareas."
-        if name == _TASKS:
-            rows.sort(key=lambda row: row["done"])
-        result = []
-        for row in rows[:30]:
-            mark = ("✓ " if row["done"] else "☐ ") if name == _TASKS else ""
-            result.append(f"{mark}{row['text']} · {row['id']}")
+    def _show(self, query: str = "") -> str:
+        rows = [r for r in self._records() if _fold(query) in _fold(r["text"])]
+        result = [f"{row['text']} · {row['id']}" for row in rows[:30]]
         if len(rows) > 30:
-            result.append(f"Hay {len(rows)-30} registros más en {name}.")
-        return "\n".join(result)
+            result.append(f"Hay {len(rows)-30} registros más en {_NOTES}.")
+        return "\n".join(result) or "No encontré recuerdos."
 
     def handle(self, text: str) -> str | None:
         line = " ".join(text.split()).lstrip("¿¡")
         command = _fold(line).rstrip("?.!")
         with _LOCK:
-            if command in ("mis tareas", "lista mis tareas", "ver tareas", "tareas",
-                           "que tareas tengo", "muestra mis tareas", "tareas pendientes"):
-                return self._show(_TASKS, pending=command == "tareas pendientes")
+            response = task_chat.handle(self.tasks, line)
+            if response is not None:
+                return response
             if command in ("que recuerdas", "mis notas", "mis recuerdos", "que sabes de mi",
                            "muestra mis notas", "lista mis recuerdos", "que recuerdas de mi"):
-                return self._show(_NOTES)
+                return self._show()
             search = re.fullmatch(
                 r"(?:busca en (?:mis )?(?:notas|recuerdos)|qu[eé] recuerdas (?:de|sobre))"
                 r"[: ]+(.+)", line, re.I)
             if search:
-                return self._show(_NOTES, search[1].rstrip("?.!"))
+                return self._show(search[1].rstrip("?.!"))
             lesson = re.fullmatch(
-                r"(?:ens[eé][ñn]a(?:le)? a|entrena a) @?(\w+)(?: que |[: ,]+)(.+)", line, re.I)
+                r"(?:ens[eé][ñn]a(?:le)? a|entrena a) @?([\w-]+)(?: que |[: ,]+)(.+)", line, re.I)
             if lesson:
-                agent = lesson[1].capitalize()
-                if agent not in _AGENTS:
-                    raise ValueError("Elige un agente entre " + ", ".join(_AGENTS) + ".")
-                return self._add(_NOTES, f"@{agent}: {lesson[2].strip()}")
-            task = re.fullmatch(
-                r"(?:(?:(?:a[ñn]ade|agrega|crea|anota|pon)(?: una)?|nueva) )?tarea[: ]+(.+)",
-                line, re.I)
-            if task:
-                return self._add(_TASKS, task[1])
+                names = self.agent_names()
+                agent = next((n for n in names if n.casefold() == lesson[1].casefold()), None)
+                if not agent:
+                    raise ValueError("Elige un agente entre " + ", ".join(names) + ".")
+                return self._add(f"@{agent}: {lesson[2].strip()}")
             note = re.fullmatch(
                 r"(?:recuerda(?: que| esto)?|anota|guarda (?:una )?nota)[: ]+(.+)", line, re.I)
             if note:
-                return self._add(_NOTES, note[1])
-            change = re.fullmatch(r"(completa|termina|reabre) (?:la )?tarea[: ]+(.+)", line, re.I)
-            if change:
-                return self._change(_TASKS, change[2], done=change[1].lower() != "reabre")
+                return self._add(note[1])
             forget = re.fullmatch(r"(?:olvida|archiva el recuerdo)[: ]+(.+)", line, re.I)
             if forget:
-                return self._change(_NOTES, forget[1])
+                return self._archive(forget[1])
         return None
 
     def context(self, text: str) -> str:
         """Small local model context. Never include archived records or journal entries."""
-        data = self.overview()
+        data = self.overview(tolerate_errors=True)
         words = _words(text)
         lessons, facts = [], []
         for row in data["notes"]:
@@ -220,7 +207,10 @@ class Memory:
                 lessons.append(note)
             else:
                 facts.append(note)
-        facts.extend("Tarea pendiente: " + row["text"] for row in data["tasks"] if not row["done"])
+        facts.extend("Tarea pendiente: " + " · ".join(filter(None, (
+                         row["text"], row["priority"], row["due"], row["time"], row["project"])))
+                     for row in data["tasks"]
+                     if not row["done"] and not row["archived"] and row["status"] != "Cancelada")
         facts.sort(key=lambda fact: len(words & _words(fact)), reverse=True)
         return "\n".join(entry[:350] for entry in lessons[:8] + facts[:6])[:3200]
 

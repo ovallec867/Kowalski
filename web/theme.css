@@ -1,0 +1,27 @@
+:root{--surface:#fff;--subtle:#f8f8fc;--blue:#3877d9}
+:root[data-theme="dark"]{color-scheme:dark;--ink:#f3f2fd;--muted:#abaabb;--line:#333341;--purple:#aa90ff;--light:#312a4b;--surface:#1b1b24;--subtle:#14141b;--blue:#8db8ff}
+[data-theme="dark"] body{background:#101016}
+[data-theme="dark"] main{background:radial-gradient(ellipse 64% 55% at 52% 43%,#1c192e,transparent)}
+[data-theme="dark"] aside{background:var(--subtle)}
+[data-theme="dark"] :is(.card,dialog,#new,#input-area,.secondary,#suggestions button,input:not([type=checkbox]),textarea,select){color:var(--ink);background:var(--surface);border-color:var(--line)}
+[data-theme="dark"] :is(.rule,.bottom,.item,#attach,#model-text){border-color:var(--line)}
+[data-theme="dark"] :is(nav button,.bottom button,.previous,#float,#clock,#sound,.tools,.by small,.card small,footer,#recent p,.item button,#collapse){color:var(--muted)}
+[data-theme="dark"] :is(button:hover,.recent-row:hover,#suggestions button:hover,.secondary:hover,#new:hover){background:#2a2936;color:#eeeaff}
+[data-theme="dark"] :is(.active,#voice,.user,code,#task-count:not(:empty)){background:var(--light);color:#cdbdff}
+[data-theme="dark"] :is(.primary,#send,#voice.listening){background:#7350eb;color:white}
+[data-theme="dark"] .primary:hover{background:#815efa}
+[data-theme="dark"] #input-area:focus-within{border-color:#8964f2}
+[data-theme="dark"] #orb{background:none}
+[data-theme="dark"] #orb:before{opacity:.32}
+[data-theme="dark"] em{background-image:linear-gradient(100deg,#a986ff,#c395ff)}
+[data-theme="dark"] .dot{box-shadow:0 0 0 3px #143430}
+[data-theme="dark"] :is(.lilac,.blue,.mint,.peach,.rose){background:color-mix(in srgb,currentColor 15%,var(--surface))}
+[data-theme="dark"] .lilac{color:#b29aff}
+[data-theme="dark"] .blue{color:var(--blue)}
+[data-theme="dark"] .peach{color:#fbc276}
+[data-theme="dark"] .rose{color:#f98a9d}
+[data-theme="dark"] .mint{color:#5adbc0}
+[data-theme="dark"] #privacy button{color:var(--purple)}
+#model b{overflow:hidden;max-width:22vw;text-overflow:ellipsis;white-space:nowrap}
+.hero h1{overflow-wrap:anywhere}
+#page input:not([type=checkbox]),dialog input:not([type=checkbox]){max-width:100%}
