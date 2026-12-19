@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Explorador · Kowalski</title>
+<link rel="stylesheet" href="guide.css">
+<script defer src="guide.js"></script>
+<header>
+  <span class="tag">Kowalski &nbsp; / &nbsp; Explorador local</span>
+  <h1>Abriendo proyecto…</h1>
+  <p id="summary" role="status"></p>
+</header>
+<main>
+  <section id="tools" hidden>
+    <h2>Probar una función</h2>
+    <p>Usa datos de ejemplo sin información personal. El código de este archivo se ejecutará en Docker sin red. La primera vez se descargará Python 3.13 Alpine.</p>
+    <form>
+      <label>Función<select></select></label>
+      <div id="fields"></div>
+      <button>Probar con Docker</button>
+    </form>
+    <pre id="output" role="status" hidden></pre>
+  </section>
+  <div class="layout">
+    <section>
+      <h2>Archivos</h2>
+      <input type="search" placeholder="Buscar en el proyecto" aria-label="Buscar archivos">
+      <button id="overview">Vista general</button>
+      <nav></nav>
+    </section>
+    <section>
+      <div class="heading"><h2 id="path">Documentación</h2><button id="copy" hidden>Copiar</button></div>
+      <div id="outline" hidden></div>
+      <pre id="content" tabindex="0"></pre>
+      <p id="note"></p>
+    </section>
+  </div>
+</main>
+</html>

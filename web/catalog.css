@@ -3,10 +3,13 @@
 .cat-grow{flex:1;min-width:0}
 .cat-grow b,.cat-grow small{display:block}
 .cat-grow b{font-size:14px;font-weight:610}
-.cat-edit{color:var(--muted);flex:none}
-.cat-edit:hover{color:var(--purple);background:var(--light)}
-.cat-edit svg{width:17px;height:17px}
-.grid .cat-agent{min-width:0;gap:13px}
+.cat-edit,.cat-delete,.cat-repos{color:var(--muted);flex:none}
+.cat-edit:hover,.cat-repos:hover{color:var(--purple);background:var(--light)}
+.cat-delete:hover{color:#b53249;background:#fff1f2}
+[data-theme="dark"] .cat-delete:hover{color:#ffadbb;background:#472531}
+.cat-edit svg,.cat-delete svg,.cat-repos svg{width:17px;height:17px}
+.cat-tools{display:flex}
+.grid .cat-agent{min-width:0;gap:13px;container-type:inline-size}
 .cat-agent>.cat-row b{font-size:16px;letter-spacing:-.035em}
 .cat-agent i{width:40px;height:40px;border-radius:13px}
 .cat-agent i svg{width:21px;height:21px}
@@ -16,7 +19,10 @@
 .cat-agent .row{gap:5px;border-top:1px solid var(--line);padding-top:12px;font-size:13px}
 .cat-agent .secondary{color:var(--purple);border-color:transparent;background:var(--light);padding:8px 14px}
 .cat-agent .secondary:hover{color:white;background:var(--purple)}
+.cat-repos{margin-left:auto;gap:6px}
+@container(max-width:300px){.cat-repos span{display:none}}
 .cat-foot{margin-top:16px;justify-content:space-between}
+.cat-restore{justify-content:flex-start;gap:6px}
 .cat-foot button,[data-sample]{color:var(--purple);font-size:13px}
 .cat-foot svg{width:16px;height:16px}
 .cat-models label{margin:0}

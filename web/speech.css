@@ -1,0 +1,19 @@
+#speech .speech-profiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:9px}
+#speech [data-profile]{padding:14px 12px;justify-content:flex-start;gap:11px;border:1px solid var(--line);border-radius:13px;text-align:left}
+#speech [data-profile] svg{color:var(--purple);flex:none}
+#speech [data-profile] small{display:block;font-size:12px;font-weight:420;margin-top:2px}
+#speech [data-profile][aria-pressed=true]{background:var(--light);border-color:var(--purple);color:var(--purple)}
+#speech-options #speech-native{flex:2 1 190px}
+#speech-options select{flex:1 1 110px}
+#speech-options button{min-width:115px}
+#speech summary{cursor:pointer;color:var(--muted);font-weight:540}
+#speech details{border-block:1px solid var(--line);padding:14px 0;margin:2px 0}
+#speech details[open] summary{color:var(--purple)}
+#speech .speech-api{display:flex;flex-direction:column;gap:12px}
+#speech-feedback:empty,#speech-status:empty{display:none}
+#speech-package small{font-size:12px}
+#speech{container-type:inline-size}
+@container (max-width:540px){
+  #speech .speech-profiles{grid-template-columns:1fr}
+  #speech [data-profile]{padding:10px 12px}
+}

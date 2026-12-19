@@ -2,7 +2,7 @@
 
 Mark es un asistente personal en español para tu computador. Puedes hablarle, escribirle, guardar información en Markdown y confirmar acciones sobre tu escritorio. El servidor escucha solo en tu equipo. Puedes usar los comandos básicos sin cuenta, sin claves y sin instalar una IA.
 
-[Descargar ZIP desde GitHub](https://github.com/ovallec867/Kowalski/archive/refs/heads/main.zip) · [Instalación paso a paso](INSTALL.md) · [Comandos](ACTIONS.md) · [Agentes y modelos](CATALOG.md) · [Modelos locales](MODELS.md) · [Tareas](TASKS.md) · [Memoria](MEMORY.md) · [Voz](VOICE.md)
+[Descargar ZIP desde GitHub](https://github.com/ovallec867/Kowalski/archive/refs/heads/main.zip) · [Instalación paso a paso](INSTALL.md) · [Comandos](ACTIONS.md) · [Agentes y modelos](CATALOG.md) · [Modelos locales](MODELS.md) · [Tareas](TASKS.md) · [Memoria](MEMORY.md) · [Repositorios](REPOSITORIES.md) · [Voz](VOICE.md)
 
 ![Pantalla principal de Mark con su modelo local](docs/mark.png)
 
@@ -21,14 +21,18 @@ Para instalarlo con OpenCode o Codex en tu portátil, copia esta petición en el
 ## Personaliza tu espacio
 
 - En **Ajustes** puedes cambiar el modo oscuro. La primera vez se usa el tema del sistema. Tu elección queda en este navegador.
-- En **Agentes** crea un especialista o edita cualquiera de los originales. Define qué hace y elige un modelo del [catálogo de Ajustes](CATALOG.md). Para llevarte una definición de modelo de un equipo a otro puedes adaptar el ejemplo JSON. Los pesos de Ollama se descargan por separado.
-- En **Ajustes → Voz del asistente** puedes habilitar un servidor de síntesis de voz y usar **Guardar y probar**. Si el proveedor falla, Mark busca una voz española local en el navegador. El [dictado y la lectura](VOICE.md) se configuran por separado.
+- Pega un enlace público de GitHub en la conversación o abre **Repositorios**. Mark revisa la copia y te recomienda un agente. Puedes elegir otro o crear uno. Consulta [qué proyectos se pueden probar](REPOSITORIES.md).
+- En **Memoria → Ver mapa** explora los enlaces entre notas, busca una idea y ábrela en Obsidian. [Ver captura del mapa](docs/mapa.png).
+- En **Agentes** crea, edita o elimina especialistas. Si cambias de idea puedes restaurar los originales. Mark permanece como coordinador. Define qué hace y elige un modelo del [catálogo de Ajustes](CATALOG.md). Para llevarte una definición de modelo de un equipo a otro puedes adaptar el ejemplo JSON. Los pesos de Ollama se descargan por separado.
+- En **Ajustes → Voz del asistente** prueba las voces locales Claude y Daniela o la de tu equipo. También puedes configurar tu propia API. Si el proveedor falla, Mark busca una voz española local en el navegador. El [dictado y la lectura](VOICE.md) se configuran por separado.
 - En **Tareas** elige lista, Kanban, calendario o tabla. Los proyectos, el progreso y los avisos se calculan desde el [Markdown de la bóveda](TASKS.md). Abre una tarea para ver sus subtareas, duplicarla, archivarla o eliminarla. El archivo de tareas existente se conserva. Haz una copia de tu bóveda antes de actualizar si sincronizas desde varios equipos.
 
 ## Ideas para probar
 
 | Di o escribe | Resultado esperado |
 | --- | --- |
+| Prueba https://github.com/omarzamurai/dino | Revisión del proyecto y propuesta de responsable |
+| Pon jazz para estudiar en YouTube | Intenta abrir un video tras tu confirmación y muestra los resultados si no logra identificarlo |
 | Abre YouTube y busca música para trabajar | Una propuesta para abrir los resultados en tu navegador |
 | Abre Steam | Abre la aplicación instalada tras tu confirmación |
 | Tarea preparar mi propuesta comercial | Crea una tarea con casilla en Markdown |
@@ -64,6 +68,6 @@ Mark abre páginas y programas conocidos. Para cuentas, compras y descargas de j
 
 Desde la raíz, ejecuta `python3 -m unittest -v` y `python3 mark.py`. En Windows puedes usar `py -3` en lugar de `python3`. Las pruebas HTTP y de memoria usan carpetas temporales. La integración de vídeo requiere FFmpeg y ffprobe. Para un perfil de prueba indica `--home /ruta/a/una/carpeta`, un puerto diferente con `--port 8766` y opcionalmente `--no-browser`. El motor de voz y Ollama siguen siendo del usuario del sistema.
 
-La comprobación visual opcional se ejecuta con `python3 checks/browser.py` si ya tienes Playwright para Python y Chromium. Usa un perfil temporal, un servidor en bucle local y datos de prueba.
+Las comprobaciones visuales opcionales se ejecutan con `python3 checks/browser.py`, `python3 checks/repos_browser.py` y `python3 checks/voices.py` si ya tienes Playwright para Python y Chromium. Usan perfiles temporales, un servidor local y datos de prueba.
 
 En la interfaz se incluyen [Inter](licenses/Inter.txt) y [los iconos Lucide](licenses/Lucide.txt). La organización funcional de [Dino](https://github.com/omarzamurai/dino) sirvió de referencia. La implementación de Kowalski es independiente.

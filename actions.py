@@ -2,6 +2,7 @@
 
 import ctypes
 import hashlib
+import http.client
 import os
 import re
 import shutil
@@ -12,7 +13,7 @@ import tempfile
 import threading
 import unicodedata
 from pathlib import Path
-from urllib.parse import quote_plus
+from urllib.parse import parse_qs, quote_plus, urlsplit
 
 SITES = {
     "youtube": "https://www.youtube.com/",
@@ -118,6 +119,80 @@ def _search(engine, query):
     return dict(action="open", target=url, summary=f"Buscar «{query}» en {name}.")
 
 
+_YOUTUBE_WATCH = "https://www.youtube.com/watch?v="
+_VIDEO_ID = r"[a-zA-Z0-9_-]{11}"
+_PLAY = r"(?:abre|abrir|[aá]breme|pon|p[oó]nme|reproduce|reproducir|ver|mu[eé]strame|busca y reproduce)"
+_VIDEO = r"(?:(?:el|un|este) )?v[ií]deo(?: de)? "
+
+
+def _youtube_link(text):
+    # Only keep a validated ID and start time. Never open the pasted URL verbatim.
+    link = re.fullmatch(
+        rf"(?:{_PLAY} (?:{_VIDEO}(?:you ?tube )?)?)?"
+        r"((?:https?://)?(?:(?:(?:www|m|music)\.)?youtube\.com|youtu\.be)/\S+)", text, re.I)
+    if not link:
+        return None
+    raw = link[1].rstrip(".,;!)")
+    url = urlsplit(raw if "://" in raw else "https://" + raw)
+    query = parse_qs(url.query)
+    if url.hostname == "youtu.be":
+        video = url.path[1:].removesuffix("/")
+    elif url.path == "/watch" and len(query.get("v", [])) == 1:
+        video = query["v"][0]
+    elif match := re.fullmatch(r"/(?:shorts|live|embed)/([^/]+)/?", url.path):
+        video = match[1]
+    else:
+        video = ""
+    if not re.fullmatch(_VIDEO_ID, video):
+        raise ValueError("Pega el enlace de un video de YouTube o pide «Pon jazz en YouTube».")
+    target = _YOUTUBE_WATCH + video
+    start = (query.get("t") or query.get("start") or parse_qs(url.fragment).get("t") or [""])[0]
+    time = re.fullmatch(r"(?:([0-9]{1,4})h)?(?:([0-9]{1,4})m)?(?:([0-9]{1,7})s?)?", start)
+    if time:
+        hours, minutes, seconds = map(int, time.groups("0"))
+        if offset := hours * 3600 + minutes * 60 + seconds:
+            target += f"&t={offset}s"
+    return dict(action="open", target=target, summary=f"Abrir este video en YouTube: {target}")
+
+
+def _youtube_title(text):
+    match = re.fullmatch(rf"{_PLAY} (.+?) en you ?tube[.!?]?", text, re.I)
+    if not match:
+        match = re.fullmatch(rf"(?:{_PLAY} en you ?tube|abre you ?tube y {_PLAY}) (.+)", text, re.I)
+    if not match:
+        match = re.fullmatch(rf"{_PLAY} {_VIDEO}you ?tube (?:de |sobre )?(.+)", text, re.I)
+    if not match:
+        return None
+    query = re.sub(rf"^{_VIDEO}", "", match[1], flags=re.I).strip()
+    if "://" in query or "\n" in query or "\r" in query:
+        raise ValueError("Usa solo el título o pega directamente el enlace de YouTube.")
+    search = _search("youtube", query)
+    return dict(action="youtube", target=search["target"],
+                summary=f"Buscar «{query}» en YouTube y abrir el primer video disponible. "
+                        "Si no lo identifico, abriré los resultados.")
+
+
+def _play_youtube(search):
+    # Called only after approval. Do not send cookies, follow redirects or run page scripts.
+    conn = http.client.HTTPSConnection("www.youtube.com", timeout=5)
+    try:
+        conn.request("GET", search.removeprefix("https://www.youtube.com"),
+                     headers={"Accept": "text/html", "Accept-Language": "es"})
+        with conn.getresponse() as response:
+            page = response.read(2 * 1024 * 1024) if response.status == 200 else b""
+    except (OSError, http.client.HTTPException):
+        page = b""
+    finally:
+        conn.close()
+    first = re.search(rb'"videoRenderer"\s*:\s*\{\s*"videoId"\s*:\s*"([a-zA-Z0-9_-]{11})"', page)
+    if first:
+        url = _YOUTUBE_WATCH + first[1].decode("ascii")
+        _open_target(url)
+        return f"Pedí al navegador que abra el primer video de YouTube: {url}"
+    _open_target(search)
+    return "No pude identificar el primer video. Pedí al navegador que abra los resultados de YouTube."
+
+
 def _parse(text, folder):
     m = re.fullmatch(r"(?:mueve|lleva) (?:el )?(?:cursor|rat[oó]n|puntero|mouse) a "
                      r"([0-9]{1,5})(?: *, *| +)([0-9]{1,5})\.?", text, re.I)
@@ -133,6 +208,8 @@ def _parse(text, folder):
         m = re.fullmatch(r"abre " + search_sites + r" y busca (.+)", text, re.I)
     if m:
         return _search(*m.groups())
+    if video := _youtube_link(text) or _youtube_title(text):
+        return video
     m = re.fullmatch(r"(?:busca|buscar|pon) (.+) en " + search_sites, text, re.I)
     if m:
         return _search(m[2], m[1])
@@ -438,6 +515,8 @@ def _execute(proposal, folder):
         return _move(proposal["x"], proposal["y"])
     if action == "open":
         return _open_target(proposal["target"])
+    if action == "youtube":
+        return _play_youtube(proposal["target"])
     if action == "app":
         return _app(proposal["app"], path)
     if action == "list":

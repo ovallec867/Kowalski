@@ -119,7 +119,10 @@ def _snapshot(state, tags):
         public = item.copy()
         public["has_token"] = bool(public.pop("token"))
         models.append(public)
-    return dict(revision=state["revision"], agents=state["agents"], models=models)
+    active = {a["id"] for a in state["agents"]}
+    templates = [a for a in brain.default_agents() if a["id"] not in active]
+    return dict(revision=state["revision"], agents=state["agents"], models=models,
+                templates=templates)
 
 
 class Registry:
@@ -143,7 +146,7 @@ class Registry:
             if (type(state["revision"]) is not int or state["revision"] < 0 or
                     not all(isinstance(key, str) and key for key in ids) or
                     len(ids) != len(agents) + len(models) or
-                    not {a["id"] for a in brain.default_agents()} <= {a["id"] for a in agents}):
+                    not any(a["id"] == "mark" for a in agents)):
                 raise ValueError
             return dict(revision=state["revision"], agents=agents, models=models)
         except (AttributeError, ValueError, KeyError, TypeError, RecursionError):
@@ -186,12 +189,30 @@ class Registry:
     def save_model(self, data):
         return self._save("models", data)
 
-    def _save(self, group, data):
+    def _for_write(self, data):
         if not isinstance(data, dict):
             raise ValueError("Envía un objeto JSON.")
         state = self._read()
         if type(data.get("revision")) is not int or data["revision"] != state["revision"]:
             raise ValueError(_STALE)
+        return state
+
+    def delete_agent(self, data):
+        state = self._for_write(data)
+        key = _text(data.get("id"), "identificador", 180)
+        if key == "mark":
+            raise ValueError("El agente principal coordina las respuestas y debe permanecer en el equipo.")
+        remaining = [a for a in state["agents"] if a["id"] != key]
+        if len(remaining) == len(state["agents"]):
+            raise ValueError("Ese agente ya no existe. Actualiza el catálogo.")
+        tags = brain.models()
+        state["agents"] = remaining
+        state["revision"] += 1
+        self._store(state)
+        return _snapshot(state, tags)
+
+    def _save(self, group, data):
+        state = self._for_write(data)
         key = _text(data.get("id", ""), "identificador", 180, optional=True)
         if _flag(data, "imported"):
             if (group != "models" or data.keys() - _IMPORT or
@@ -203,7 +224,14 @@ class Registry:
         old = (models if group == "models" else agents).get(key)
         if key and not old:
             raise ValueError("Ese elemento ya no existe. Actualiza el catálogo.")
-        if not key:
+        if "restore" in data:
+            template = _text(data["restore"], "plantilla", 32)
+            defaults = {a["id"]: a for a in brain.default_agents()}
+            if (group != "agents" or key or template not in defaults or
+                    template in agents or template in models):
+                raise ValueError("Esa plantilla no está disponible. Actualiza el catálogo.")
+            key, old = template, defaults[template]
+        elif not key:
             key = group[0] + "-" + secrets.token_hex(10)
         fields = {**(old or {}), **data, "id": key}
         if group == "agents":

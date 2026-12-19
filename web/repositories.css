@@ -1,0 +1,66 @@
+.repos small,.repos .repo-advice,.repos .repo-message{font-size:12.5px;color:var(--muted);line-height:1.55}
+.repos :is(label,.repo-review>b){display:flex;align-items:center;gap:9px;margin:0;font-weight:600}
+.repos :is(label,.repo-review>b) svg{color:var(--purple)}
+.repos :is(input:not([type=checkbox]),select){width:100%;font-weight:420;line-height:1.4}
+.repos :is(input,select):focus-visible{outline:2px solid var(--purple);outline-offset:1px}
+.repos :is(.primary,.secondary){min-height:43px;font-size:13.5px}
+.repos :is(.primary,.secondary) svg{width:17px;height:17px}
+#repo-form{gap:10px;padding:20px}
+#repo-form label{margin-bottom:4px;font-size:15px}
+#repo-alert,#repo-link:not(:empty){margin-top:14px;border-radius:12px;padding:12px 16px;font-size:13px}
+#repo-alert{background:#fff1f2;color:#aa2440}
+[data-theme="dark"] #repo-alert{background:#472531;color:#ffadbb}
+#repo-link:not(:empty){background:var(--light)}
+#repo-report .card{margin-top:16px;gap:14px;padding:20px}
+.repo-name{flex:1;min-width:0}
+.repo-name b,.repo-name small{display:block}
+.repo-name b{font-weight:600}
+.repo-header b{font-size:16px;letter-spacing:-.03em}
+.repo-header button,.repo-item button:not([data-report]){color:var(--muted);padding:8px}
+.repo-header button:hover,.repo-item button:not([data-report]):hover{color:var(--purple)}
+.repo-status{border-radius:8px;font-size:12px;padding:4px 9px;font-weight:560;display:inline-flex;align-items:center;gap:6px}
+:root:not([data-theme="dark"]) .repo-status.blue{color:#245ec2}
+:root:not([data-theme="dark"]) .repo-status.mint{color:#077462}
+:root:not([data-theme="dark"]) .repo-status.rose{color:#bf2342}
+#repo-report progress{height:7px}
+.repo-review,.repo-assign,.repo-plan{border-top:1px solid var(--line);padding-top:14px;display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.repo-review ul{list-style:none;margin:0;padding:0;display:grid;gap:7px;font-size:13px}
+.repo-review li{display:flex;gap:9px;align-items:flex-start}
+.repo-review li span{padding-top:2px}
+.repo-review li i{width:22px;height:22px;border-radius:7px}
+.repo-review li svg{width:14px;height:14px}
+.repo-review button,.repo-empty button{color:var(--purple);justify-self:start;font-size:13px;background:var(--light);padding:9px 12px}
+.repo-review button:hover,.repo-empty button:hover{box-shadow:inset 0 0 0 1px var(--purple)}
+.repo-opinion{border-radius:12px;padding:12px 14px;background:var(--subtle);font-size:13px;white-space:pre-wrap;line-height:1.55}
+.repo-head{margin:30px 0 10px}
+.repo-head h3{margin:0}
+.repo-head h3 span:not(:empty){margin-left:4px;color:var(--muted);font-size:13px;font-weight:500}
+#repo-filter{font-size:13px;padding:8px;width:auto;flex:0 1 auto;max-width:50%}
+#repo-list{color:var(--muted)}
+.repo-empty{text-align:center;border:1px dashed var(--line);background:color-mix(in srgb,var(--surface) 65%,transparent);padding:36px 16px;display:grid;justify-items:center;gap:7px;border-radius:17px}
+.repo-empty>svg{width:39px;height:39px;padding:9px;background:var(--light);color:var(--purple);border-radius:12px;margin-bottom:6px}
+.repo-empty b{font-weight:560;color:var(--ink)}
+.repo-empty button{justify-self:center}
+.repo-item{display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--line);padding:7px 0;color:var(--ink)}
+.repo-item [data-report]{flex:1;min-width:0;text-align:left;padding:10px 8px}
+.repo-item [aria-expanded=true]{background:var(--light)}
+.repo-item small{font-weight:410}
+.repo-item button:not([data-report]) svg{width:17px;height:17px}
+@media(max-width:650px){
+  #repo-form,#repo-report .card{padding:15px}
+  #repo-form input,#repo-agent{font-size:16px;flex:1 0 100%}
+  #repo-form button,.repo-assign button,.repo-plan button{flex:auto}
+  .repo-plan b{width:100%}
+  .repo-plan .spacer,.repo-item i{display:none}
+  .repo-head{gap:4px}
+  .repo-status{font-size:11.5px;padding:4px 7px}
+  .repo-item{gap:2px}
+  .repo-item button:not([data-report]){padding:8px 6px}
+  .repo-item [data-report]{flex-wrap:wrap;justify-content:flex-start;gap:5px}
+  .repo-item .repo-name{flex:1 0 min(100%,140px)}
+  .repo-header{gap:5px}
+  .repo-header .repo-name{flex:1 0 min(100%,170px)}
+}
+.repo-home{display:flex;flex-wrap:wrap;gap:10px;color:var(--muted);font-size:13px;align-items:center}
+.repo-home button,.repo-home a{padding:0;color:var(--purple);font-size:13px}
+.repo-home button:hover{background:none;text-decoration:underline}

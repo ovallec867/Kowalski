@@ -4,7 +4,26 @@
 
 Pulsa el altavoz de una respuesta para escucharla. El altavoz superior activa la lectura automática. En **Modo voz**, Mark lee sus respuestas y vuelve a escuchar. Pulsa **Esc** para detener la lectura.
 
-Por defecto Mark usa una voz de español instalada en tu sistema que el navegador identifica como local. Puedes probarla en **Ajustes → Voz del asistente → Guardar y probar**. Si no hay una voz disponible, las respuestas siguen en pantalla.
+### Elegir una voz local
+
+En **Ajustes → Voz del asistente** puedes probar varias voces en español con **Escuchar**. Elige el ritmo que te resulte más cómodo y pulsa **Guardar voz**. La prueba local funciona aunque tengas configurada una API. Para usar siempre la voz elegida, desactiva **Usar una API de voz**.
+
+- **Equipo** usa una de las voces en español que tu navegador identifica como locales. Puedes elegir una de la lista. La opción automática da preferencia al español de Colombia.
+- **Claude** habla en español de México, con un ritmo sereno.
+- **Daniela** habla en español de Argentina, con una entonación cálida.
+
+Si eliges **Claude** o **Daniela** por primera vez, confirma **Instalar**. Mark descarga las dos voces de GitHub y el motor de PyPI, unos 72 MB en total según el sistema. Comprueba las huellas SHA-256 de los modelos y genera una prueba de cada voz en tu equipo. Puede tardar varios minutos. Después puedes escuchar las respuestas sin internet, incluso si tu navegador no tiene voces en español. El dictado se instala por separado.
+
+El motor requiere un Python compatible con los paquetes binarios de sherpa-onnx 1.13.8 y soporte de `venv`. En equipos lentos la primera frase puede tardar unos segundos. Si la síntesis falla, Mark intenta usar la voz del sistema y conserva el texto en pantalla. Para quitar los modelos o reparar una instalación dañada, selecciona **Equipo**, guarda, cierra Mark y retira solo la carpeta `lectura-v1` en `%USERPROFILE%\.kowalski` (Windows) o `~/.kowalski` (macOS y Linux). Puedes volver a instalarlos desde Ajustes.
+
+#### Procedencia y licencias
+
+El instalador obtiene los paquetes Piper de [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models). Cada paquete conserva su ficha `MODEL_CARD` en `lectura-v1`. Para usos públicos o comerciales revisa las condiciones de las voces, los datos y los componentes incluidos.
+
+| Voz | Modelo | Datos de entrenamiento según la ficha |
+|---|---|---|
+| Claude | `vits-piper-es_MX-claude-high-int8` | [HirCoir](https://huggingface.co/spaces/HirCoir/Piper-TTS-Spanish) · Apache 2.0 |
+| Daniela | `vits-piper-es_AR-daniela-high-int8` | [OpenSLR 61](https://www.openslr.org/61/) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), entrenamiento de [larcanio](https://huggingface.co/larcanio/piper-voices) |
 
 ### Conectar una API de voz opcional
 

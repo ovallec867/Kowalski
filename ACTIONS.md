@@ -8,6 +8,8 @@ Di o escribe una orden por turno. Revisa la propuesta antes de confirmarla. Pued
 | --- | --- |
 | `Abre YouTube` | Pedirá al sistema que abra la página en tu navegador. |
 | `Abre YouTube y busca jazz instrumental` | Abrirá la página de resultados. Tú eliges qué reproducir. |
+| `Pon jazz instrumental en YouTube` | Intentará abrir el primer video que encuentre para ese título. |
+| `Abre https://youtu.be/aqz-KE-bpKQ?t=30` | Abrirá el video desde el segundo 30. También puedes pegar el enlace solo. |
 | `Busca en Google recetas con lentejas` | Enviará esa búsqueda a Google al abrir el navegador. |
 | `Busca parques en Google Maps` | Buscará lugares en Maps. |
 | `Busca en GitHub ffmpeg` | Abrirá los resultados en GitHub. |
@@ -19,6 +21,14 @@ Di o escribe una orden por turno. Revisa la propuesta antes de confirmarla. Pued
 También puedes pedir Gmail, Google Drive, Google Calendar, Google Docs, Google Sheets, Google Meet, YouTube Music, Wikipedia, Spotify, WhatsApp Web, Canva y Twitch. Entre las aplicaciones admitidas están Calculadora, el editor de texto del sistema, VLC y Kdenlive. Mark utiliza nombres de aplicaciones y páginas predefinidas. No ejecuta comandos de consola ni instala software a partir del chat.
 
 La confirmación de apertura indica que se envió la solicitud al sistema. Comprueba que se abrió la ventana. Una aplicación instalada en un directorio personalizado podría requerir que la abras manualmente. No envíes datos sensibles en búsquedas.
+
+### Videos de YouTube
+
+Para abrir un video concreto, pega su enlace en el chat y confirma. Mark admite enlaces de YouTube para videos, Shorts, directos y reproductores integrados, además de los enlaces cortos de `youtu.be`. Reconstruye la dirección de reproducción en HTTPS con el identificador del video y la posición inicial (`t`, `start` o `#t`). Descarta los parámetros de seguimiento y la lista de reproducción. El enlace original puede quedar en el historial del chat y en el diario si lo tienes activo.
+
+Para elegir por voz, di «Reproduce jazz instrumental en YouTube». Tras confirmar, Mark consulta la página de resultados de YouTube sin usar tus cookies e intenta identificar el primer video. Si tarda en responder, cambia el formato o pide consentimiento, abrirá los resultados para que elijas. El navegador o YouTube pueden pedirte pulsar el botón de reproducción.
+
+### Movimiento del cursor
 
 El movimiento del cursor está previsto para Windows, macOS y Linux con X11. Las coordenadas son enteras desde cero, dentro de la pantalla principal o del escritorio X11. Suelta los botones antes de confirmar. No se emiten clics ni pulsaciones. En Wayland esta función está desactivada.
 

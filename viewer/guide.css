@@ -1,0 +1,37 @@
+@font-face{font-family:Inter;src:url(inter.woff2)}
+:root{color-scheme:light dark;--bg:#f8f8fc;--ink:#232333;--surface:white;--line:#e5e4ec;--muted:#676778;--purple:#6844c7;--hover:#eee9ff}
+@media(prefers-color-scheme:dark){:root{--bg:#101016;--ink:#f3f2fd;--surface:#1b1b24;--line:#333341;--muted:#abaabb;--purple:#b99eff;--hover:#312a4b}}
+*{box-sizing:border-box}
+[hidden]{display:none}
+body{margin:0 auto;padding:42px 5%;max-width:1450px;font:14px/1.55 Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);overflow-wrap:anywhere}
+h1{font-size:clamp(23px,4vw,32px);letter-spacing:-.04em;margin:12px 0 0}
+h2{font-size:16px;margin:0;letter-spacing:-.02em}
+.tag{font-size:13px;font-weight:600;color:var(--purple)}
+p{margin:6px 0;color:var(--muted)}
+header{margin-bottom:28px}
+section{min-width:0;padding:20px;border:1px solid var(--line);border-radius:18px;background:var(--surface)}
+.layout{display:grid;grid-template-columns:minmax(230px,26%) 1fr;gap:18px}
+input,select,button{border:1px solid var(--line);outline-offset:3px;font:inherit;background:transparent;color:inherit;border-radius:10px;padding:10px 12px}
+input,select{width:100%;margin-top:8px}
+select{background:var(--surface)}
+button{cursor:pointer;font-weight:500;color:var(--purple);transition:background .15s}
+button:hover,button.active{background:var(--hover);color:var(--purple)}
+button:disabled{cursor:wait;opacity:.6}
+nav{max-height:58vh;overflow:auto;margin:16px -6px 0}
+nav button{display:block;width:100%;text-align:left;font-size:13px;border:0;color:var(--ink);overflow-wrap:anywhere}
+pre{font:13px/1.7 ui-monospace,monospace;white-space:pre-wrap;word-break:break-word;overflow:auto;max-height:62vh;tab-size:4}
+.heading{display:flex;justify-content:space-between;align-items:center;gap:16px}
+#copy{font-size:12px;padding:6px 12px}
+#tools{margin-bottom:18px}
+form,#fields{display:flex;gap:12px;align-items:end;flex-wrap:wrap}
+form{margin-top:18px}
+label{min-width:135px;font-size:13px;font-weight:500;max-width:100%}
+#fields label{max-width:175px}
+form button{background:#7350eb;color:white;border:0}
+#output{padding:14px;border-radius:12px;background:var(--bg)}
+@media(max-width:750px){.layout{grid-template-columns:100%}nav{max-height:145px}body{padding-top:24px}section{padding:16px}}
+#overview{width:100%;margin-top:14px;text-align:left;font-size:13px}
+#outline{max-height:58vh;overflow:auto}
+#outline h3{color:var(--muted);font-size:13px;font-weight:500;margin:18px 0 6px}
+#outline button{display:block;border:0;width:100%;text-align:left;font-size:14px;overflow-wrap:anywhere}
+#outline small{display:block;margin-top:4px;color:var(--muted);font-size:13px;font-weight:400}

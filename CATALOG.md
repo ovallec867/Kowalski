@@ -11,6 +11,14 @@ El lápiz permite cambiar el nombre, la especialidad, las instrucciones y el mod
 
 Puedes decir «Enséñale a Nora que prefiero bloques de 25 minutos». Las enseñanzas son preferencias guardadas en [la memoria Markdown](MEMORY.md). Se asocian al nombre. Si lo cambias, actualiza las preferencias anteriores para que sigan aplicándose al mismo agente.
 
+## Repositorios y eliminación
+
+La carpeta **Repositorios** de cada tarjeta abre la biblioteca filtrada por ese agente. Si al probar un proyecto necesitas una especialidad nueva, pulsa **Crear agente** en su informe, revisa las instrucciones y el modelo, y guarda. El agente quedará seleccionado para que confirmes la asignación.
+
+Para eliminar un especialista, pulsa la papelera de su tarjeta y confirma. Se borran sus instrucciones y su asignación de modelo. Los modelos, los proyectos, el historial y las notas permanecen. Revisa las preferencias guardadas si vuelves a usar el mismo nombre. El agente principal, inicialmente Mark, debe permanecer en el equipo para coordinar las respuestas.
+
+Puedes **restaurar** un especialista original al pie de **Agentes**. Revisa su configuración antes de guardar. La plantilla recupera su función automática con las instrucciones originales. Si eliminas a Iris, el análisis de imágenes queda pausado hasta restaurarla para evitar enviar capturas a un proveedor distinto.
+
 ## Elige qué modelo responde
 
 En **Ajustes → Modelos**, elige el modelo general. El modo automático busca modelos locales activos e instalados en [Ollama](MODELS.md). Cada agente, incluido el principal, puede elegir su propio modelo en su tarjeta. Una asignación individual tiene prioridad sobre el ajuste general. Si desactivas el modelo de un agente, elige otro antes de consultarlo.
@@ -18,7 +26,7 @@ En **Ajustes → Modelos**, elige el modelo general. El modo automático busca m
 Cada especialista hace una llamada por separado. Mark reúne los aportes y genera la respuesta final con su propia asignación. Asegúrate de que su modelo también esté disponible. Cuando todos usan el ajuste general, cambiar ese ajuste afecta a todo el equipo.
 
 - Las menciones como `@Nora` convocan a los agentes elegidos. Puedes mencionar varios en el mismo mensaje.
-- `@equipo` consulta a los cuatro especialistas originales de código, estrategia, creación y crítica. Puedes añadir menciones de agentes personalizados.
+- `@equipo` consulta a los especialistas originales de código, estrategia, creación y crítica que sigan en el catálogo. Puedes añadir menciones de agentes personalizados.
 - Sin mención, las palabras clave pueden convocar hasta dos especialistas originales. Al adjuntar una imagen se suma el agente de visión, inicialmente Iris, que necesita un modelo visual. Las funciones de delegación originales siguen asociadas a las mismas tarjetas aunque cambies sus nombres.
 
 ## Añade o importa un modelo

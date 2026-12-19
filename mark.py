@@ -19,6 +19,8 @@ import actions
 import task_chat
 import brain
 from memory import Memory
+from memory_map import graph
+from repositories import Repositories, chat_link
 from registry import Registry
 from timers import Timers
 import voice
@@ -64,6 +66,7 @@ class Mark:
         self.pending = {}
         self.download = {}
         self.catalog = Registry(self.home)
+        self.repositories = Repositories(self.home, self.catalog)
         self.speech = voice.Speech(self.home)
         self.timers = Timers(self.home / "timers.json")
         self.settings = self.home / "config.json"
@@ -162,8 +165,12 @@ class Mark:
         with self.lock:
             memory, config = self.memory, self.config
             if not image:
-                reply = self.timers.handle(command) or memory.handle(command)
-                if reply:
+                link = chat_link(command)
+                if link is not None:
+                    result = {"reply": ("Voy a revisar el proyecto. Podrás elegir un agente antes de instalarlo."
+                                        if link else "Aquí tienes tu biblioteca de repositorios."),
+                              "repository": link}
+                elif reply := self.timers.handle(command) or memory.handle(command):
                     result = {"reply": reply}
                 elif proposal := task_chat.deletion(memory.tasks, command) or actions.plan(command, self.work):
                     now = time.monotonic()
@@ -177,7 +184,8 @@ class Mark:
             if not self.inference.acquire(blocking=False):
                 raise ValueError("El modelo está ocupado. Espera a que termine su respuesta.")
             try:
-                result = self.catalog.answer(text, history, memory.context(text), config["model"], image)
+                context = memory.context(text) + self.repositories.context(text)
+                result = self.catalog.answer(text, history, context, config["model"], image)
             finally:
                 self.inference.release()
         if config["journal"]:
@@ -203,6 +211,20 @@ class Mark:
     def dispatch(self, route, data):
         if route == "/api/state":
             return self.state()
+        if route == "/api/memory/map":
+            vault = self.memory.root.parent
+            if data.get("vault", str(vault)) != str(vault):
+                raise ValueError("La bóveda cambió. Vuelve a cargar la página.")
+            return graph(vault)
+        if route == "/api/repositories/opinion":
+            if not self.inference.acquire(blocking=False):
+                raise ValueError("Espera a que el modelo termine su respuesta.")
+            try:
+                return self.repositories.opinion(field(data, "id"))
+            finally:
+                self.inference.release()
+        if route == "/api/repositories" or route.startswith("/api/repositories/"):
+            return self.repositories.request(route.removeprefix("/api/repositories"), data)
         if route == "/api/tasks/watch":
             with self.lock:
                 if (data.get("stamp") == self.memory.task_stamp()
@@ -219,6 +241,8 @@ class Mark:
             return self.catalog.snapshot()
         if route == "/api/catalog/agent":
             return self.catalog.save_agent(data)
+        if route == "/api/catalog/agent/delete":
+            return self.catalog.delete_agent(data)
         if route == "/api/catalog/model":
             return self.catalog.save_model(data)
         if route == "/api/speech":
@@ -226,7 +250,9 @@ class Mark:
         if route == "/api/speech/save":
             return self.speech.save(data)
         if route == "/api/speech/test":
-            return self.speech.synthesize(field(data, "text", 1600))
+            return self.speech.synthesize(field(data, "text", 1600), field(data, "local", 32))
+        if route == "/api/speech/install" and data.get("install") is True:
+            return self.speech.install()
         if route == "/api/system":
             try:
                 installed = brain._catalog()
@@ -378,6 +404,7 @@ def main():
         pass
     finally:
         server.server_close()
+        server.mark.repositories.close()
         if child and child.poll() is None:
             child.terminate()
 

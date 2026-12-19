@@ -205,12 +205,13 @@ def default_agents():
 def _route(text, image, agents):
     query = _plain(text)
     mentions = set(re.findall(r"(?<![\w@-])@([\w-]+)", query))
+    available = {a["id"] for a in agents}
     ids = {a["id"] for a in agents if _plain(a["name"]) in mentions}
     if "equipo" in mentions:
         ids.update(("ada", "vega", "luna", "bruno"))
     if not ids:
         ids.update([name.lower() for name, topic in _TOPICS.items()
-                    if re.search(rf"\b(?:{topic})\b", query)][:2])
+                    if name.lower() in available and re.search(rf"\b(?:{topic})\b", query)][:2])
     if image:
         ids.add("iris")
     selected = [a for a in agents if a["id"] in ids and a["id"] != "mark"]
@@ -356,6 +357,11 @@ def answer(text: str, history: list[dict], memory: str, model: str = "", image: 
     agents = agents or default_agents()
     main = next(a for a in agents if a["id"] == "mark")
     result = {"agents": [main["name"]], "model": ""}
+    if image and not any(a["id"] == "iris" for a in agents):
+        return {**result, "reply": "Falta el agente de visión. Restaura Iris en Agentes para analizar imágenes."}
+    mention = re.match(r"@([\w-]+)", _plain(text))
+    if mention and mention[1] != "equipo" and not any(_plain(a["name"]) == mention[1] for a in agents):
+        return {**result, "reply": "Ese agente no está disponible. Elige uno de la sección Agentes."}
     if not image and (direct := _basic(text)):
         return {**result, "reply": direct}
     try:

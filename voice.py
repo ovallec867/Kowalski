@@ -27,12 +27,16 @@ class Speech:
     """Salida de voz. El dictado de Vosk funciona de manera independiente."""
 
     DEFAULTS = dict(enabled=False, url="", provider="openai", model="tts-1",
-                    voice="alloy", header="Authorization")
+                    voice="alloy", header="Authorization", profile="system", native="", style="normal")
     HEADERS = ("Authorization", "X-API-Key", "xi-api-key")
     AUDIO = {"audio/mpeg", "audio/mp3", "audio/wav", "audio/x-wav", "audio/ogg",
              "audio/aac", "audio/mp4", "audio/webm", "audio/flac"}
 
     def __init__(self, home: Path):
+        # Vosk ejecuta este archivo con -I sin añadir el proyecto a sys.path.
+        from neural_voice import NeuralVoices
+
+        self.neural = NeuralVoices(home)
         self._lock = threading.RLock()
         self._path = home / "speech.json"
         self._key = home / "speech.key"
@@ -72,6 +76,11 @@ class Speech:
             raise ValueError("Revisa los campos de voz.")
         if settings["provider"] not in ("openai", "elevenlabs", "simple") or settings["header"] not in cls.HEADERS:
             raise ValueError("Selecciona un formato y una cabecera de voz válidos.")
+        from neural_voice import PACKS
+        if (settings["profile"] not in ("system", *PACKS) or
+                settings["style"] not in ("normal", "calm", "quick") or
+                len(settings["native"]) > 300 or not settings["native"].isprintable()):
+            raise ValueError("Revisa la voz y el ritmo elegidos.")
         url = settings["url"].strip()
         if settings["enabled"] and not url:
             raise ValueError("Indica la dirección de la API de voz.")
@@ -101,11 +110,17 @@ class Speech:
 
     def snapshot(self):
         with self._lock:
-            return {**self._settings, "has_key": bool(self._token)}
+            return {**self._settings, "has_key": bool(self._token), "installed": self.neural.ready()}
+
+    def install(self):
+        self.neural.install()
+        return self.snapshot()
 
     def save(self, data):
         with self._lock:
             settings = self._parse({**self._settings, **data})
+            if settings["profile"] != "system" and not self.neural.ready():
+                raise ValueError("Instala las dos voces antes de elegir una de ellas.")
             binding = self._binding(settings)
             token = self._check_token(data.get("token", ""))
             if data.get("clear_token") is True:
@@ -115,7 +130,7 @@ class Speech:
             if token and not settings["url"]:
                 raise ValueError("Define la dirección de voz antes de guardar una clave.")
             for secret in (token, self._token):
-                if secret and (secret in settings["url"] or secret in (settings["model"], settings["voice"])):
+                if secret and (secret in settings["url"] or secret in (settings["model"], settings["voice"], settings["native"])):
                     raise ValueError("Escribe la clave únicamente en su campo privado.")
             try:
                 if token:
@@ -128,13 +143,17 @@ class Speech:
             self._settings, self._token = settings, token
             return self.snapshot()
 
-    def synthesize(self, text: str):
+    def synthesize(self, text: str, local: str = ""):
         import safe_http
 
         if not isinstance(text, str) or not text.strip() or len(text) > 1600:
             raise ValueError("La lectura necesita un texto de hasta 1600 caracteres.")
         with self._lock:
             settings, token = self._settings, self._token
+        # Una prueba local nunca se reenvía al proveedor, incluso con una API activa.
+        if local or not settings["enabled"] and settings["profile"] != "system":
+            audio = self.neural.synthesize(local or settings["profile"], text)
+            return {"mime": "audio/wav", "audio": base64.b64encode(audio).decode("ascii")}
         if not settings["enabled"]:
             raise ValueError("Activa la API de voz para probarla.")
         url = settings["url"]

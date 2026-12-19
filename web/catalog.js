@@ -45,9 +45,10 @@
   }
 
   function agents(root,snapshot){
-    const {agents,models}=snapshot
+    const {agents,models,templates=[]}=snapshot
+    const team=agents.some(a=>['ada','vega','luna','bruno'].includes(a.id))
     root.innerHTML='<div class="row cat-head"><h2>Agentes</h2><div class="spacer"></div>'+
-      '<button class="secondary" data-agent="equipo">'+icon('users-round')+' Consultar al equipo</button>'+
+      (team?'<button class="secondary" data-agent="equipo">'+icon('users-round')+' Consultar al equipo</button>':'')+
       '<button class="primary" data-add>'+icon('plus')+' Crear agente</button></div>'+
       '<p>Cada agente tiene sus propias instrucciones. Escribe @ y su nombre en el chat para consultarlo directamente.</p>'+
       '<div class="grid">'+agents.map((agent,index)=>{
@@ -56,16 +57,45 @@
         const label=agent.model?(model?.name||'Modelo no disponible'):'Modelo general'+(model?' · '+model.name:'')
         const name=esc(agent.name)
         return '<article class="card cat-agent"><div class="cat-row"><i class="'+color+'">'+icon(symbol)+'</i>'+
-          '<div class="cat-grow"><b>'+name+'</b><small>'+esc(agent.role)+'</small></div>'+editButton(agent.name,index)+'</div>'+
+          '<div class="cat-grow"><b>'+name+'</b><small>'+esc(agent.role)+'</small></div>'+
+          '<div class="cat-tools">'+editButton(agent.name,index)+
+          (agent.id==='mark'?'':'<button class="cat-delete" data-delete-agent="'+index+'" aria-label="Eliminar '+name+'" title="Eliminar '+name+'">'+icon('trash-2')+'</button>')+'</div></div>'+
           '<div class="cat-intro">'+esc(agent.description)+'</div>'+
           '<div class="cat-route">'+icon(model?.provider==='openai'?'globe':'cpu')+'<span>'+esc(label)+(model?.provider==='openai'?' · API':'')+(model&&!model.active?' · Inactivo':'')+'</span></div>'+
-          '<div class="row"><button class="secondary" data-agent="'+name+'">Consultar</button><button data-teach="'+name+'">Enseñar</button></div></article>'
-      }).join('')+'</div><div class="row cat-foot"><small>Las enseñanzas quedan en la memoria como preferencias.</small>'+
+          '<div class="row"><button class="secondary" data-agent="'+name+'">Consultar</button><button data-teach="'+name+'">Enseñar</button>'+
+          '<button class="cat-repos" data-agent-repos="'+index+'" aria-label="Repositorios de '+name+'" title="Repositorios de '+name+'">'+icon('folder-open')+'<span>Repositorios</span></button></div></article>'
+      }).join('')+'</div>'+
+      (templates.length?'<div class="row cat-foot cat-restore"><small>Restaurar con las instrucciones originales</small>'+
+        templates.map((t,i)=>'<button data-restore="'+i+'">'+icon('rotate-ccw')+' Restaurar '+esc(t.name)+'</button>').join('')+'</div>':'')+
+      '<div class="row cat-foot"><small>Las enseñanzas quedan en la memoria como preferencias.</small>'+
       '<button data-view="settings">Configurar modelos '+icon('arrow-right')+'</button></div>'
     root.querySelector('[data-add]').onclick=()=>editAgent(root,snapshot)
     root.querySelectorAll('[data-edit]').forEach(button=>{
       button.onclick=()=>editAgent(root,snapshot,agents[button.dataset.edit])
     })
+    root.querySelectorAll('[data-agent-repos]').forEach(button=>{
+      button.onclick=()=>Repositories.forAgent(agents[button.dataset.agentRepos].id)
+    })
+    root.querySelectorAll('[data-delete-agent]').forEach(button=>{
+      button.onclick=()=>removeAgent(root,snapshot,agents[button.dataset.deleteAgent])
+    })
+    root.querySelectorAll('[data-restore]').forEach(button=>{
+      const {id,...template}=templates[button.dataset.restore]
+      button.onclick=()=>editAgent(root,snapshot,{...template,restore:id})
+    })
+  }
+
+  async function removeAgent(root,snapshot,agent){
+    const warning='Se eliminarán sus instrucciones y su asignación de modelo. Conservarás los repositorios, chats y recuerdos.'+
+      (agent.id==='iris'?' Para analizar imágenes tendrás que restaurar Iris.':'')
+    if(!await ask('¿Eliminar a '+agent.name+'?',warning,'Eliminar'))return
+    root.inert=true
+    try{
+      const next=await api('catalog/agent/delete',{id:agent.id,revision:snapshot.revision})
+      if(root.isConnected)agents(root,next)
+      toast('Agente eliminado')
+    }catch(err){fail(err)}
+    finally{root.inert=false}
   }
 
   function catalog(root,snapshot){
@@ -175,7 +205,7 @@
   }
 
   // El formulario de importación se revisa igual que uno manual, pero no puede enviar secretos ni identificadores.
-  function editor(root,snapshot,kind,id,heading,labels,action,read){
+  function editor(root,snapshot,kind,id,heading,labels,action,read,onSaved){
     const dialog=document.createElement('dialog')
     dialog.className='cat-dialog'
     dialog.setAttribute('aria-labelledby','cat-heading')
@@ -188,7 +218,7 @@
     const submit=form.querySelector('[type=submit]')
     const error=form.querySelector('.cat-error')
     const field=key=>form.elements.namedItem(key)
-    dialog.onclose=()=>dialog.remove()
+    dialog.onclose=()=>onSaved?root.remove():dialog.remove()
     dialog.oncancel=e=>{if(submit.disabled)e.preventDefault()}
     dialog.querySelectorAll('[data-cancel]').forEach(b=>{b.onclick=()=>{if(!submit.disabled)dialog.close()}})
     form.onsubmit=async e=>{
@@ -201,7 +231,10 @@
         if(id)payload.id=id
         const next=await api('catalog/'+kind,{...payload,revision:snapshot.revision})
         dialog.close()
-        if(root.isConnected)(kind==='agent'?agents:catalog)(root,next)
+        if(onSaved){
+          const created=next.agents.find(a=>a.name===payload.name)
+          Promise.resolve().then(()=>onSaved(created.id,next)).catch(fail)
+        }else if(root.isConnected)(kind==='agent'?agents:catalog)(root,next)
         toast(kind==='agent'?'Agente guardado':'Modelo guardado')
         refreshSystem().catch(fail)
       }catch(err){
@@ -215,17 +248,20 @@
     return field
   }
 
-  function editAgent(root,snapshot,agent={}){
+  function editAgent(root,snapshot,agent={},onSaved){
     const fields='<label>Nombre<input name="name" required maxlength="32" placeholder="Nora" value="'+esc(agent.name||'')+'"></label>'+
       '<small>Empieza por una letra. Puedes usar números, guiones y guiones bajos.</small>'+
       '<label>Descripción breve<input name="role" required maxlength="120" placeholder="Planificación semanal" value="'+esc(agent.role||'')+'"></label>'+
       '<label>Rol e instrucciones del sistema<textarea name="description" rows="4" required maxlength="2000" placeholder="Organiza mis tareas por prioridad y sugiere bloques de tiempo.">'+esc(agent.description||'')+'</textarea></label>'+
       '<label>Modelo<select name="model"></select></label><small data-disclosure></small>'
-    const field=editor(root,snapshot,'agent',agent.id,agent.id?'Editar agente':'Crear agente',fields,'Guardar agente',get=>{
+    const heading=agent.restore?'Restaurar agente':agent.id?'Editar agente':'Crear agente'
+    const field=editor(root,snapshot,'agent',agent.id,heading,fields,'Guardar agente',get=>{
       const name=get('name').value.trim()
       if(!/^\p{L}[\p{L}\p{N}_-]{0,31}$/u.test(name))throw Error('Revisa el nombre del agente. Usa una sola palabra de hasta 32 caracteres.')
-      return {name,role:get('role').value.trim(),description:get('description').value.trim(),model:get('model').value}
-    })
+      const payload={name,role:get('role').value.trim(),description:get('description').value.trim(),model:get('model').value}
+      if(agent.restore)payload.restore=agent.restore
+      return payload
+    },onSaved)
     const select=field('model')
     fillSelect(select,snapshot.models,agent.model,'Usar el modelo general')
     select.onchange=()=>{
@@ -305,4 +341,15 @@
   }
   window.renderAgents=container=>mount(container,agents)
   window.renderCatalog=container=>mount(container,catalog)
+  window.Catalog={
+    async createAgent(suggestion,onSaved=()=>{}){
+      const {name,role,description}=suggestion||{}
+      const snapshot=await api('catalog')
+      if(document.querySelector('.cat-dialog[open]'))return
+      const root=document.createElement('section')
+      root.className='catalog'
+      document.body.append(root)
+      editAgent(root,snapshot,{name,role,description},onSaved)
+    }
+  }
 })()
