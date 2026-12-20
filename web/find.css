@@ -1,0 +1,35 @@
+#find-box{
+  width:min(570px,calc(100vw - 28px));max-width:none;max-height:76dvh;
+  border:1px solid var(--line);padding:0;background:var(--surface);color:var(--ink);
+  margin:clamp(12px,12dvh,110px) auto auto;overflow:hidden;
+}
+#find-box[open]{display:flex;flex-direction:column}
+#find-box::backdrop{background:#17133856;backdrop-filter:blur(3px)}
+#find-box .find-field{display:flex;align-items:center;gap:12px;padding:12px 14px 12px 20px;border-bottom:1px solid var(--line);color:var(--muted)}
+#find-box input:not([type=checkbox]){flex:1;padding:0;border:0;outline:0;font-size:16px;background:none;color:var(--ink)}
+#find-box .find-field:focus-within>svg{color:var(--purple)}
+#find-list{padding:0 10px 12px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#find-list h3{font-size:12px;font-weight:550;margin:16px 12px 6px;color:var(--muted)}
+#find-list [role=option]{display:flex;gap:12px;align-items:center;min-height:49px;padding:9px 12px;border-radius:12px;cursor:pointer}
+#find-list i{background:var(--subtle);color:var(--muted);width:31px;height:31px}
+#find-list svg{width:17px;height:17px}
+#find-list [role=option]>div{min-width:0;flex:1;line-height:1.5}
+#find-list :is(span,small){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#find-list small{color:var(--muted)}
+#find-list [role=option]>svg{color:var(--purple);visibility:hidden}
+#find-list [aria-selected=true]{background:var(--light)}
+#find-list [aria-selected=true] i{color:var(--purple);background:var(--surface)}
+#find-list [aria-selected=true]>svg{visibility:visible}
+#find-list .find-empty{text-align:center;display:grid;gap:8px;place-items:center;padding:36px 10px 24px;color:var(--muted);font-size:13px;line-height:1.5}
+#find-list .find-empty span{white-space:normal}
+#find-list .find-empty b{font-size:15px;color:var(--ink)}
+#find-list .find-empty svg{width:24px;height:24px;margin-bottom:6px;color:var(--purple)}
+.find-hint{display:flex;justify-content:space-between;gap:8px;padding:13px 20px;font-size:12px;background:var(--subtle);border-top:1px solid var(--line);color:var(--muted)}
+.find-match{outline:2px solid var(--purple);outline-offset:3px;border-radius:12px}
+@media(max-width:540px),(max-height:560px){
+  #find-box{margin-top:12px;max-height:min(76dvh,calc(100dvh - 24px))}
+  #find-box .find-field{padding:8px 10px 8px 16px}
+  #find-list{padding-inline:6px}
+  #find-list [role=option]{gap:9px;padding-inline:10px}
+  #find-box .find-hint span+span{display:none}
+}

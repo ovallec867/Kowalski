@@ -29,6 +29,7 @@ function endVoiceMode(){
   $('#voice').classList.remove('listening')
   $('#voice span').textContent='Modo voz'
   $('#voice').title='Conversación por voz'
+  $('#voice').setAttribute('aria-label','Modo voz')
 }
 function updateMic(on){
   recording=on
@@ -42,11 +43,13 @@ function updateMic(on){
 function browserSpeech(){
   return new Promise((resolve,reject)=>{
     const Rec=window.SpeechRecognition||window.webkitSpeechRecognition
-    if(!Rec)return reject(Error('Instala Vosk desde la guía de voz o usa un navegador compatible.'))
+    if(!Rec)return reject(Error('Este navegador no permite dictar. En Ajustes → Dictado y vídeo puedes instalar el dictado local.'))
     const rec=new Rec()
     rec.lang='es-CO'
     rec.onresult=e=>resolve(e.results[0][0].transcript)
-    rec.onerror=()=>reject(Error('El navegador no pudo dictar. Revisa el permiso de micrófono o instala Vosk.'))
+    rec.onerror=e=>reject(Error(e.error==='no-speech'?'No te escuché. Acércate al micrófono e inténtalo de nuevo.':
+      e.error==='not-allowed'?'Permite el micrófono en los ajustes del sitio y vuelve a intentarlo.':
+      'No pude dictar. Prueba el dictado local en Ajustes → Dictado y vídeo.'))
     rec.onend=()=>resolve('')
     stopCapture=()=>rec.stop()
     rec.start()
@@ -91,16 +94,17 @@ async function localSpeech(run){
     await ctx?.close()
   }
 }
-async function listen(){
+async function listen(field=null,feedback=null){
   if(recording){stopCapture?.();return}
   if(!system||processing||busy)return
   if(!system.voice&&!consent){
-    consent=await ask('Dictado del navegador','El navegador puede enviar audio a su proveedor. Para dictar sin conexión, instala Vosk como indica VOICE.md.','Usar navegador')
+    consent=await ask('Dictado del navegador','El navegador puede enviar audio a su proveedor. Puedes instalar el dictado local en Ajustes → Dictado y vídeo para hablar sin conexión.','Usar navegador')
     if(!consent){endVoiceMode();return}
   }
   const run=voiceRun
   stopSpeech()
   processing=true;updateMic(true)
+  feedback?.('Escuchando…')
   try{
     let text
     if(system.voice){
@@ -108,17 +112,32 @@ async function listen(){
       if(audio){
         updateMic(false)
         statusVoice.textContent='Transcribiendo…'
+        feedback?.('Transcribiendo…')
         text=(await api('voice',{audio})).text
       }
     }else text=await browserSpeech()
     if(run!==voiceRun)return
     if(!text){endVoiceMode();return}
+    if(field){
+      if(!field.isConnected||!field.closest('dialog[open]'))return
+      const next=(field.value+' '+text).trim()
+      if(next.length>field.maxLength)throw Error('El texto es demasiado largo. Dicta una frase más corta.')
+      field.value=next
+      field.focus()
+      return
+    }
     draft((input.value+' '+text).trim())
     if(voiceMode)send()
-  }catch(e){endVoiceMode();toast(e.message)}
+  }catch(e){
+    if(run!==voiceRun)return
+    endVoiceMode()
+    const message=e.name==='NotAllowedError'?'Permite el micrófono en los ajustes del sitio y vuelve a intentarlo.':e.message
+    if(field)throw Error(message)
+    toast(message)
+  }
   finally{stopCapture=null;processing=false;updateMic(false)}
 }
-$('#mic').onclick=listen
+$('#mic').onclick=()=>listen()
 $('#voice').onclick=$('#orb').onclick=async()=>{
   if(voiceMode){
     endVoiceMode();stopSpeech();return
@@ -131,6 +150,7 @@ $('#voice').onclick=$('#orb').onclick=async()=>{
   $('#voice').classList.add('listening')
   $('#voice span').textContent='Salir'
   $('#voice').title='Salir del modo voz'
+  $('#voice').setAttribute('aria-label','Salir del modo voz')
   listen()
 }
 document.addEventListener('keydown',e=>{

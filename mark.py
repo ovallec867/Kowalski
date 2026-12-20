@@ -17,6 +17,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import actions
 import task_chat
+import everyday
 import brain
 from memory import Memory
 from memory_map import graph
@@ -165,13 +166,36 @@ class Mark:
         with self.lock:
             memory, config = self.memory, self.config
             if not image:
+                command = everyday.normalize(command)
                 link = chat_link(command)
+                receipt = {}
                 if link is not None:
                     result = {"reply": ("Voy a revisar el proyecto. Podrás elegir un agente antes de instalarlo."
                                         if link else "Aquí tienes tu biblioteca de repositorios."),
                               "repository": link}
-                elif reply := self.timers.handle(command) or memory.handle(command):
+                elif brain._plain(command) in ("mis recordatorios", "ver mis recordatorios", "mis avisos", "que recordatorios tengo"):
+                    result = {"reply": everyday.alerts(memory.tasks.list(), self.timers.list()),
+                              "receipt": {"kind": "alerts"}}
+                elif brain._plain(command) in ("hola", "buenas", "buenos dias", "buenas tardes", "buenas noches", "hola mark"):
+                    result = {"reply": f"¡Hola! Soy {lead}. ¿Qué hacemos hoy? Puedo guardar una idea o ayudarte a organizar el día.",
+                              "receipt": {"kind": "help"}}
+                elif brain._plain(command) in ("ayuda", "que puedes hacer", "que sabes hacer", "como empiezo", "como funciona"):
+                    result = {"reply": "Puedo guardar ideas, organizar tus tareas y avisarte a la hora que elijas. "
+                               "Prueba a decir «Recuérdame mañana a las 9 llamar a mamá».", "receipt": {"kind": "help"}}
+                elif prompt := everyday.form_prompt(command):
+                    result = prompt
+                elif task := everyday.reminder(command):
+                    item = memory.tasks.mutate({"op": "create", "task": task})
+                    day, month, year = reversed(item["due"].split("-"))
+                    result = {"reply": f'Recordatorio guardado · {item["text"]}\n{day}/{month}/{year} a las {item["time"]}. '
+                               'Mantén la página abierta para recibir el aviso.',
+                               "receipt": {"kind": "task", "id": item["id"], "created": True}}
+                elif reply := self.timers.handle(command):
+                    result = {"reply": reply, "receipt": {"kind": "timers"}}
+                elif reply := memory.handle(command, receipt):
                     result = {"reply": reply}
+                    if receipt:
+                        result["receipt"] = receipt
                 elif proposal := task_chat.deletion(memory.tasks, command) or actions.plan(command, self.work):
                     now = time.monotonic()
                     self.pending = {k: v for k, v in self.pending.items() if v[0] > now}
@@ -179,13 +203,16 @@ class Mark:
                         raise ValueError("Hay demasiadas acciones pendientes. Espera tres minutos.")
                     key = secrets.token_urlsafe(24)
                     self.pending[key] = (now + 180, proposal, memory)
-                    result = {"reply": proposal["summary"], "confirm": key}
+                    result = {"reply": proposal["summary"], "confirm": key,
+                              "operation": proposal["action"]}
         if not result:
             if not self.inference.acquire(blocking=False):
                 raise ValueError("El modelo está ocupado. Espera a que termine su respuesta.")
             try:
                 context = memory.context(text) + self.repositories.context(text)
                 result = self.catalog.answer(text, history, context, config["model"], image)
+                if result.get("unavailable"):
+                    result["receipt"] = {"kind": "setup"}
             finally:
                 self.inference.release()
         if config["journal"]:
@@ -269,12 +296,20 @@ class Mark:
             selected = main["model"] or self.config["model"]
             enabled = [item for item in snapshot["models"] if item["active"]]
             if selected:
-                display = next((m["name"] for m in enabled if m["id"] == selected or
-                                (m["provider"] == "ollama" and m["model"] == selected)), "Modelo inactivo")
+                profile = next((m for m in enabled if m["id"] == selected or
+                                (m["provider"] == "ollama" and m["model"] == selected)), None)
             else:
-                display = next((m["name"] for tag in installed for m in enabled
-                                if m["provider"] == "ollama" and m["model"] == tag), "")
-            return dict(online=online, models=installed, voice=voice.available(),
+                profile = next((m for tag in installed for m in enabled
+                                if m["provider"] == "ollama" and m["model"] == tag), None)
+            display = profile["name"] if profile else ("Modelo inactivo" if selected else "")
+            mode = "basic"
+            if profile and profile["provider"] == "openai":
+                mode = "external"
+            elif profile and profile["model"] in installed:
+                mode = "local"
+            elif selected or installed:
+                mode = "unavailable"
+            return dict(online=online, mode=mode, models=installed, voice=voice.available(),
                         agent_name=main["name"], model_name=display, warning=catalog_warning,
                         ffmpeg=bool(shutil.which("ffmpeg")), choices=[brain.SMALL, brain.MEDIUM, brain.VISION])
         if route == "/api/settings":
@@ -294,6 +329,8 @@ class Mark:
             return self.decide(data)
         if route == "/api/organize":
             with self.lock:
+                if data.get("vault", self.config["vault"]) != self.config["vault"]:
+                    raise ValueError("Cambió tu carpeta de memoria. Actualiza antes de guardar.")
                 text = field(data, "text", 2000)
                 message = self.timers.handle(text) or self.memory.handle(text)
                 if not message:

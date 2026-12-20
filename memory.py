@@ -129,7 +129,7 @@ class Memory:
                     result[name + "_error"] = str(exc)
             return result
 
-    def _add(self, body: str) -> str:
+    def _add(self, body: str, receipt=None) -> str:
         body = body.strip()
         if not body or len(body) > 2000:
             raise ValueError("Escribe entre 1 y 2000 caracteres.")
@@ -140,6 +140,8 @@ class Memory:
         while any(row["id"] == key for row in existing):
             key = secrets.token_hex(4)
         self._append(_NOTES, f"- {body} ^km-{key}")
+        if receipt is not None:
+            receipt.update(kind="note", id=key, created=True)
         return f"Recuerdo guardado ({key}) · {body}"
 
     def _archive(self, target: str) -> str:
@@ -164,15 +166,17 @@ class Memory:
             result.append(f"Hay {len(rows)-30} registros más en {_NOTES}.")
         return "\n".join(result) or "No encontré recuerdos."
 
-    def handle(self, text: str) -> str | None:
+    def handle(self, text: str, receipt=None) -> str | None:
         line = " ".join(text.split()).lstrip("¿¡")
         command = _fold(line).rstrip("?.!")
         with _LOCK:
-            response = task_chat.handle(self.tasks, line)
+            response = task_chat.handle(self.tasks, line, receipt)
             if response is not None:
                 return response
             if command in ("que recuerdas", "mis notas", "mis recuerdos", "que sabes de mi",
                            "muestra mis notas", "lista mis recuerdos", "que recuerdas de mi"):
+                if receipt is not None:
+                    receipt.update(kind="memory")
                 return self._show()
             search = re.fullmatch(
                 r"(?:busca en (?:mis )?(?:notas|recuerdos)|qu[eé] recuerdas (?:de|sobre))"
@@ -186,11 +190,11 @@ class Memory:
                 agent = next((n for n in names if n.casefold() == lesson[1].casefold()), None)
                 if not agent:
                     raise ValueError("Elige un agente entre " + ", ".join(names) + ".")
-                return self._add(f"@{agent}: {lesson[2].strip()}")
+                return self._add(f"@{agent}: {lesson[2].strip()}", receipt)
             note = re.fullmatch(
                 r"(?:recuerda(?: que| esto)?|anota|guarda (?:una )?nota)[: ]+(.+)", line, re.I)
             if note:
-                return self._add(note[1])
+                return self._add(note[1], receipt)
             forget = re.fullmatch(r"(?:olvida|archiva el recuerdo)[: ]+(.+)", line, re.I)
             if forget:
                 return self._archive(forget[1])

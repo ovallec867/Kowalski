@@ -21,7 +21,7 @@ Puedes **restaurar** un especialista original al pie de **Agentes**. Revisa su c
 
 ## Elige qué modelo responde
 
-En **Ajustes → Modelos**, elige el modelo general. El modo automático busca modelos locales activos e instalados en [Ollama](MODELS.md). Cada agente, incluido el principal, puede elegir su propio modelo en su tarjeta. Una asignación individual tiene prioridad sobre el ajuste general. Si desactivas el modelo de un agente, elige otro antes de consultarlo.
+En **Ajustes → Modelos de IA y descargas**, elige el modelo general. El modo automático busca modelos locales activos e instalados en [Ollama](MODELS.md). Cada agente, incluido el principal, puede elegir su propio modelo en su tarjeta. Una asignación individual tiene prioridad sobre el ajuste general. Si desactivas el modelo de un agente, elige otro antes de consultarlo.
 
 Cada especialista hace una llamada por separado. Mark reúne los aportes y genera la respuesta final con su propia asignación. Asegúrate de que su modelo también esté disponible. Cuando todos usan el ajuste general, cambiar ese ajuste afecta a todo el equipo.
 
@@ -31,7 +31,7 @@ Cada especialista hace una llamada por separado. Mark reúne los aportes y gener
 
 ## Añade o importa un modelo
 
-En **Ajustes → Modelos** puedes editar un perfil con el lápiz o pulsar **Añadir modelo**. Para reutilizar una configuración, elige **Importar JSON** y revisa los datos antes de guardar. También puedes usar **Descargar ejemplo**. El archivo debe contener un único objeto JSON en UTF-8 de hasta 64 KiB.
+En **Ajustes → Modelos de IA y descargas** puedes editar un perfil con el lápiz o pulsar **Añadir modelo**. Para reutilizar una configuración, elige **Importar JSON** y revisa los datos antes de guardar. También puedes usar **Descargar ejemplo**. El archivo debe contener un único objeto JSON en UTF-8 de hasta 64 KiB.
 
 ```json
 {

@@ -2,6 +2,14 @@
 
 Abre tu bóveda en Obsidian y busca `Kowalski/Tareas.md`. Mark guarda ahí las tareas, incluso las archivadas. Puedes trabajar con el mismo archivo desde cualquier editor Markdown. El sistema funciona sin complementos, conexión a Internet ni una cuenta de Obsidian.
 
+## Organiza el día
+
+En **Primeros pasos** o **Ajustes → Mi espacio**, elige **Lo esencial**. [La lista diaria](docs/hoy.png) agrupa los pendientes en Hoy, Atrasadas, Próximas y Sin fecha límite. Marca la casilla para completar una tarea o toca su título para ver los detalles. **Vista completa** abre los proyectos, filtros, calendario y demás vistas con las mismas tareas.
+
+Si completas una tarea sin repetición por error, tienes diez segundos para pulsar **Deshacer** y volver al estado anterior. Después puedes abrir **Completadas** y desmarcar la casilla para devolverla a Pendiente. Si reabres una tarea repetitiva, se conserva la siguiente fecha ya creada.
+
+Desde el inicio, pulsa **Recordatorio** para escribir o dictar el motivo, elegir día y hora y revisar el aviso antes de guardarlo. Se crea una tarea que vence a esa hora. Mantén Mark abierto para recibir el aviso.
+
 ## Vistas, métricas y avisos
 
 - **Todas las tareas** reúne todas salvo las archivadas. **Bandeja de entrada** recoge pendientes sin proyecto. Para crear un proyecto, asigna un nombre en el editor de una tarea. Puedes reutilizar un nombre existente.
@@ -17,7 +25,9 @@ Prueba un mensaje a la vez. Puedes reemplazar el título por el ID de ocho carac
 | Mensaje | Resultado |
 | --- | --- |
 | `Tarea: reservar sala para mañana a las 09:30 en proyecto "Recital" prioridad alta #teatro` | Crea una tarea con esos campos. |
-| `Tareas de hoy` o `Tareas atrasadas` | Consulta las fechas y estados actuales. |
+| `Recuérdame mañana a las nueve por la noche llamar al taller` | Crea una tarea con aviso para las 21:00. |
+| `Mis recordatorios` | Reúne los avisos futuros de las tareas y los temporizadores activos. |
+| `¿Qué tengo para hoy?` o `Tareas de hoy` o `Tareas atrasadas` | Consulta las fechas y estados actuales. |
 | `Inicia tarea reservar sala` o `Pausa tarea reservar sala` | Cambia entre En progreso y En espera. |
 | `Recuérdame la tarea reservar sala mañana a las 08:00` | Programa el aviso. |
 | `Mueve tarea reservar sala para 2028-06-24 a las 10:00` | Cambia la fecha límite y su hora. |

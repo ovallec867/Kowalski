@@ -107,12 +107,16 @@ def _overview(rows, query):
     return "\n".join(result[:30]) + (f"\nHay {len(result)-30} más." if len(result)>30 else "") or "No hay tareas."
 
 
-def handle(store: TaskStore, line: str):
+def handle(store: TaskStore, line: str, receipt=None):
     query = _plain(line)
     if query in _LISTS:
+        if receipt is not None:
+            receipt.update(kind="tasks")
         return _overview(store.list(), query)
     if match := _CREATE.fullmatch(line):
         item = store.mutate({"op": "create", "task": _fields(match[1])})
+        if receipt is not None:
+            receipt.update(kind="task", id=item["id"], created=True)
         return f'Tarea pendiente ({item["id"]}) · {item["text"]} ' + " ".join(
             filter(None, [item["due"], item["time"], item["project"]]))
     op = "update"
@@ -137,6 +141,8 @@ def handle(store: TaskStore, line: str):
     if error:
         return error
     saved = store.mutate({"op": op, "id": item["id"], "version": item["version"], "task": patch})
+    if receipt is not None:
+        receipt.update(kind="task", id=saved["id"])
     label = {"archive": "Archivada", "restore": "Restaurada", "duplicate": "Duplicada"}.get(
         op, " · ".join(patch.values()))
     return f'{label} · {saved["text"]} · {saved["id"]}'

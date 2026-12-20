@@ -13,13 +13,13 @@
 
 3. Mark necesita **Python 3.10 o posterior**. Si falta y hay un gestor compatible, el iniciador pedirá permiso para instalarlo. Responde **S** para aceptar o **N** para hacerlo por tu cuenta. El gestor puede pedir una contraseña del sistema o mostrar sus condiciones.
 4. **Ollama es opcional.** Si aparece la oferta de instalarlo, elige **S** para conversar con una IA local o **N** para empezar con las tareas, notas y comandos básicos. También puedes instalarlo más adelante.
-5. Mantén abierta la terminal mientras usas Mark. En el navegador, escribe `Recuerda que mi color favorito es azul` y luego `¿Qué recuerdas?`. Para detener el servidor, vuelve a la terminal y pulsa **Ctrl+C**. Al volver, abre el mismo iniciador.
+5. Mantén abierta la terminal mientras usas Mark. En el navegador pulsa **Primeros pasos → Lo esencial → Guardar y continuar**. Elige **Guardar mi primera idea** y prueba a escribir o dictar «Mi color favorito es azul». Pulsa **Guardar idea** y luego **Ver memoria**. Para detener el servidor, vuelve a la terminal y pulsa **Ctrl+C**. Al volver, abre el mismo iniciador.
 
 El iniciador usa WinGet en Windows, Homebrew si ya está disponible o uno de los gestores de Linux compatibles (APT, DNF, Pacman). La disponibilidad de Ollama y la versión de Python dependen de los repositorios de tu sistema.
 
 ## Activar la IA local
 
-Si todavía te falta el motor, instala [Ollama](https://ollama.com/download) desde su sitio oficial, ábrelo y reinicia Mark. Descarga un modelo local desde Mark. Para empezar con una descarga pequeña, prueba `qwen2.5:0.5b`. Si tu equipo tiene más memoria, `qwen3:4b` puede ofrecer mejores respuestas. Consulta [la guía de modelos](MODELS.md).
+Si todavía te falta el motor, instala [Ollama](https://ollama.com/download) desde su sitio oficial, ábrelo y reinicia Mark. En **Ajustes → Inteligencia artificial**, pulsa **Comprobar conexión** si hace falta y elige una descarga. Mark te mostrará el tamaño antes de confirmar. Para empezar con una descarga pequeña, prueba `qwen2.5:0.5b`. Si tu equipo tiene más memoria, `qwen3:4b` puede ofrecer mejores respuestas. Consulta [la guía de modelos](MODELS.md).
 
 La descarga requiere internet y espacio en disco. Las consultas locales no tienen tarifa por token. La velocidad, el tamaño del contexto y la calidad dependen del modelo y del equipo. Para editar vídeo también necesitarás [FFmpeg](https://ffmpeg.org/download.html) disponible en la terminal. Puedes abrir la carpeta de memoria desde [Obsidian](https://obsidian.md/download) si lo usas.
 

@@ -13,9 +13,15 @@
 <link rel="stylesheet" href="speech.css">
 <link rel="stylesheet" href="memory-map.css">
 <link rel="stylesheet" href="repositories.css">
+<link rel="stylesheet" href="guide.css">
+<link rel="stylesheet" href="find.css">
+<link rel="stylesheet" href="start.css">
 <script defer src="memory-map.js"></script>
 <script defer src="orb.js"></script>
 <script defer src="app.js"></script>
+<script defer src="start.js"></script>
+<script defer src="find.js"></script>
+<script defer src="guide.js"></script>
 <script defer src="task-alerts.js"></script>
 <script defer src="tasks.js"></script>
 <script defer src="task-editor.js"></script>
@@ -26,20 +32,22 @@
 </head>
 <body>
 <div id="scrim" hidden></div>
-<aside>
+<aside aria-label="Menú principal">
   <div class="brand"><img src="mark.svg" alt="">Kowalski<button data-i="panel-left-close" title="Ocultar menú" id="collapse"></button></div>
   <button id="new"><svg><use href="icons.svg#square-pen"/></svg>Nueva conversación</button>
+  <button id="quick-find" aria-label="Buscar en Kowalski" aria-keyshortcuts="Control+k Meta+k"><svg><use href="icons.svg#search"/></svg>Buscar<kbd>Ctrl K</kbd></button>
   <nav>
     <button data-view="chat"><svg><use href="icons.svg#messages-square"/></svg>Conversación</button>
     <button data-view="tasks"><svg><use href="icons.svg#list-checks"/></svg>Tareas<span id="task-count"></span></button>
     <button data-view="memory"><svg><use href="icons.svg#brain"/></svg>Memoria</button>
+    <button id="more-nav" aria-expanded="false" hidden><svg><use href="icons.svg#layout-grid"/></svg>Más herramientas<svg><use href="icons.svg#chevron-down"/></svg></button>
     <button data-view="team"><svg><use href="icons.svg#users-round"/></svg>Agentes</button>
     <button data-view="repositories"><svg><use href="icons.svg#git-branch"/></svg>Repositorios</button>
   </nav>
   <div class="rule"></div><h4>Recientes</h4>
   <div id="recent"></div>
   <div class="bottom">
-   <button data-view="help"><svg><use href="icons.svg#circle-help"/></svg>Guía de comandos</button>
+   <button data-view="help"><svg><use href="icons.svg#circle-help"/></svg>Qué puedo hacer</button>
    <button data-view="settings"><svg><use href="icons.svg#settings"/></svg>Ajustes</button>
   </div>
 </aside>
@@ -58,19 +66,24 @@
      <div class="hero">
       <button id="orb" title="Hablar con Mark" aria-label="Hablar con Mark"><canvas width="560" height="560"></canvas></button>
       <h1>Hola, soy <em>Mark</em></h1><p id="prompt">¿Qué hacemos hoy?</p>
+      <button data-launch="intro" id="intro-link"><svg><use href="icons.svg#sparkles"/></svg>Primeros pasos<svg><use href="icons.svg#chevron-right"/></svg></button>
      </div>
-     <div id="suggestions">
-       <button data-start="day"><i class="lilac"><svg><use href="icons.svg#calendar-days"/></svg></i>Organiza mi día</button>
-       <button data-start="note"><i class="peach"><svg><use href="icons.svg#lightbulb"/></svg></i>Guarda una idea</button>
-       <button data-start="screen"><i class="blue"><svg><use href="icons.svg#monitor"/></svg></i>Analiza mi pantalla</button>
-       <button data-start="web"><i class="rose"><svg><use href="icons.svg#play"/></svg></i>Abre YouTube</button>
+     <div class="quick">
+      <div class="quick-head"><b>Accesos rápidos</b><button data-view="help">Ver ejemplos <svg><use href="icons.svg#arrow-right"/></svg></button></div>
+      <div id="suggestions">
+       <button data-launch="task"><i class="lilac"><svg><use href="icons.svg#list-plus"/></svg></i><span>Crear tarea</span><svg class="launch-go" aria-hidden="true"><use href="icons.svg#arrow-up-right"/></svg></button>
+       <button data-launch="note"><i class="peach"><svg><use href="icons.svg#lightbulb"/></svg></i><span>Guardar idea</span><svg class="launch-go" aria-hidden="true"><use href="icons.svg#arrow-up-right"/></svg></button>
+       <button data-launch="reminder"><i class="blue"><svg><use href="icons.svg#bell"/></svg></i><span>Recordatorio</span><svg class="launch-go" aria-hidden="true"><use href="icons.svg#arrow-up-right"/></svg></button>
+       <button data-launch="youtube"><i class="rose"><svg><use href="icons.svg#play"/></svg></i><span>YouTube</span><svg class="launch-go" aria-hidden="true"><use href="icons.svg#arrow-up-right"/></svg></button>
+      </div>
+      <div id="today-preview" hidden></div>
      </div>
     </div>
     <div id="thread" hidden><div id="messages" aria-live="polite"></div></div>
     <div class="dock">
      <div id="input-area">
        <div id="attachment" hidden><img alt="Imagen adjunta"><button data-i="x" id="unattach" title="Quitar imagen"></button></div>
-       <textarea id="text" placeholder="Pregúntame algo o dime qué hacer…" maxlength="12000" aria-label="Mensaje para Mark" rows="1"></textarea>
+       <textarea id="text" placeholder="Escribe aquí lo que necesitas…" maxlength="12000" aria-label="Mensaje para Mark" rows="1"></textarea>
        <div class="tools">
         <input type="file" id="file" hidden accept="image/png,image/jpeg,image/webp">
         <button data-i="plus" id="attach" title="Adjuntar imagen"></button>

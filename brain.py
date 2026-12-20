@@ -387,6 +387,7 @@ def answer(text: str, history: list[dict], memory: str, model: str = "", image: 
         result["reply"] = _chat(by_agent["mark"], main, main["name"], text, chat, memory, notes, "")
     except _OllamaError as exc:
         result["reply"] = str(exc)
+        result["unavailable"] = True
         if not result["model"]:
             result["reply"] += " Puedo hacer cálculos, decirte la hora o ayudarte a abrir YouTube."
     return result

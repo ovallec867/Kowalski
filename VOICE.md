@@ -48,7 +48,7 @@ Mark puede convertir tu voz en texto en el mismo equipo con [Vosk](https://alpha
 
 ### Instalación opcional
 
-La opción más sencilla es **Ajustes → Instalar dictado local**. Si prefieres la terminal, sigue estos pasos.
+La opción más sencilla es **Ajustes → Dictado y vídeo → Instalar dictado local**. Si prefieres la terminal, sigue estos pasos.
 
 Cierra Mark y abre una terminal en la carpeta que contiene `mark.py`. Ejecuta el comando de tu sistema.
 

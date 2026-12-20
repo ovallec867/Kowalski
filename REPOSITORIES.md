@@ -1,6 +1,6 @@
 # Probar un repositorio con Mark
 
-Pega la dirección de un proyecto público en el chat, por ejemplo `https://github.com/omarzamurai/dino`. También puedes decir «Mis repositorios» o ir a **Ajustes → Probar repositorio**. Usa el enlace principal sin credenciales, ramas ni nombres de archivos.
+Pega la dirección de un proyecto público en el chat, por ejemplo `https://github.com/omarzamurai/dino`. También puedes decir «Mis repositorios» o ir a **Ajustes → Repositorios → Probar repositorio**. Usa el enlace principal sin credenciales, ramas ni nombres de archivos.
 
 1. **Revisa los avisos.** Mark descarga una copia de la rama predeterminada sin ejecutar su código. Comprueba rutas, tamaños, enlaces simbólicos, indicios de claves privadas, código descargado para ejecución directa y ciertos scripts. Descarta las copias bloqueadas. Si detecta binarios precompilados, solo deja explorar la copia en modo de lectura.
 2. **Pide otra opinión si quieres.** Cuando hay un agente de seguridad como Ada, su botón permite consultar un modelo local de Ollama con el informe y fragmentos del HTML y los manifiestos. No se le dan herramientas, acceso al historial ni capacidad de autorizar la instalación. Las comprobaciones automáticas y el modelo pueden pasar por alto riesgos. Prueba únicamente proyectos de confianza.

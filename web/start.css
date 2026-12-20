@@ -1,0 +1,139 @@
+/* Inicio y controles de uso diario. Mantienen los colores y los iconos del resto de la aplicación. */
+aside{overflow-y:auto;scrollbar-width:thin}
+#quick-find{font-size:13.5px;padding:11px 14px;justify-content:flex-start;color:var(--muted);gap:11px;margin-top:6px}
+#quick-find kbd{margin-left:auto;border:1px solid var(--line);border-radius:6px;font:11px Inter,sans-serif;padding:3px 6px;background:var(--surface)}
+nav{margin-top:10px}
+#more-nav svg:last-child{margin-left:auto;width:15px}
+#more-nav[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+#recent{min-height:55px}
+#model[data-mode=basic] .dot{background:var(--purple);box-shadow:0 0 0 3px var(--light)}
+#model[data-mode=unavailable] .dot{background:#db9214;box-shadow:0 0 0 3px #e5aa3329}
+#model[data-mode=external] .dot{background:var(--blue);box-shadow:0 0 0 3px #548bfc20}
+#welcome{justify-content:safe center;gap:clamp(20px,5dvh,62px);padding-block:12px 18px;scrollbar-width:thin}
+.hero{margin:0;max-width:100%;overflow-wrap:anywhere}
+#orb{width:clamp(130px,22dvh,235px);margin-bottom:clamp(12px,2.1dvh,25px)}
+#prompt{font-size:clamp(15px,1.14vw,18px);line-height:1.45;letter-spacing:-.02em}
+#intro-link,.quick-head button,.response-links button{font-size:13px;color:var(--purple);font-weight:540;gap:6px}
+#intro-link svg,.quick-head svg,.response-links svg{width:16px;height:16px}
+#intro-link{margin-top:15px;border-radius:20px;padding:8px 12px 8px 14px;background:var(--light)}
+#intro-link:hover,.response-links button:hover{box-shadow:0 0 0 1px var(--purple) inset}
+.quick{width:min(var(--wide),100%)}
+.quick-head{display:flex;align-items:center;justify-content:space-between;margin:0 2px 9px}
+.quick-head b{font-size:13px;color:var(--muted);font-weight:540}
+.quick-head button{padding:6px}
+#suggestions button{gap:12px;padding:16px;position:relative;justify-content:flex-start}
+#suggestions button .launch-go{width:16px;height:16px;position:absolute;right:16px;top:17px;color:var(--muted);font-size:16px;font-weight:400;opacity:.68}
+#suggestions button:hover .launch-go{color:var(--purple);opacity:1}
+#today-preview{margin-top:11px}
+#today-preview button{width:100%;background:var(--subtle);color:var(--muted);font-size:13px;font-weight:450;padding:12px 15px;gap:11px}
+#today-preview b{color:var(--purple);font-weight:550}
+#today-preview svg{width:16px;height:16px}
+#today-preview svg:first-child{color:var(--purple)}
+#today-preview span{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+#today-preview button:hover{background:var(--light)}
+.response-links button{background:var(--light);padding:9px 13px}
+.starter{width:min(92vw,472px);max-height:90dvh;border:1px solid var(--line);color:var(--ink);background:var(--surface);overflow:auto;scrollbar-width:thin}
+.starter-top{display:flex;align-items:center;gap:11px;margin-bottom:18px}
+.starter-top h2{overflow-wrap:anywhere;font-size:21px;letter-spacing:-.04em}
+.starter-close{margin-left:auto;padding:6px;color:var(--muted)}
+.starter form,.starter label,.starter fieldset,.starter-picks{display:grid;gap:10px;min-width:0}
+.starter form{gap:18px}
+.starter label,.starter legend{margin:0;font-weight:530;min-width:0}
+.starter fieldset{padding:0;border:0;margin:0}
+.starter legend{margin-bottom:10px;padding:0}
+.starter textarea,.starter input:not([type=radio]){font-weight:420;border:1px solid var(--line);background:var(--subtle);padding:12px;width:100%;border-radius:11px;min-width:0;line-height:1.5;resize:vertical}
+.starter :is(input,textarea):focus-visible{outline:2px solid var(--purple);outline-offset:2px}
+.starter small,.starter p,.starter li{font-weight:400;color:var(--muted);line-height:1.55}
+.starter small{font-size:12.5px}
+.starter small svg,.starter p svg,.starter a svg{width:15px;height:15px;vertical-align:-3px;margin-right:4px}
+.starter .starter-option,.starter-picks button,.setup-current{display:flex;align-items:center;gap:12px;border-radius:13px;border:1px solid var(--line);padding:14px;cursor:pointer;text-align:left}
+.starter-option:has(:checked){border-color:var(--purple);background:color-mix(in srgb,var(--light) 48%,var(--surface))}
+.starter-option input{accent-color:var(--purple);margin:0;width:17px;height:17px;flex:none}
+.starter-option span{flex:1}
+.starter-option b{font-weight:580}
+.starter-option small,.preferences button small{display:block;margin-top:4px}
+.starter-option svg,.starter-picks svg:first-child,.setup-current svg{color:var(--purple)}
+.starter-actions{display:flex;gap:9px;flex-wrap:wrap;justify-content:end;margin-top:6px}
+.starter-actions .primary{font-weight:550}
+.starter-picks svg:last-child{margin-left:auto;width:16px;color:var(--muted)}
+.starter-picks+.starter-actions{margin-top:18px}
+.starter-date{display:flex;gap:14px}
+.starter-date label{flex:1}
+.starter-dates{display:flex;gap:7px;margin-top:-6px;flex-wrap:wrap}
+.starter-dates button{font-size:13px;padding:7px 12px;border:1px solid var(--line);border-radius:20px}
+.starter-dates button[aria-pressed=true]{color:var(--purple);background:var(--light);border-color:transparent}
+.starter .starter-error{margin:15px 0 0;color:#bc2948}
+[data-theme=dark] .starter .starter-error{color:#ff9dab}
+.starter .starter-saved{overflow-wrap:anywhere;font-size:16px;color:var(--ink)}
+.setup-current{cursor:auto;background:var(--subtle);margin-bottom:18px}
+.setup-current span{margin-left:auto;color:var(--muted);overflow-wrap:anywhere}
+.starter ol{padding-left:24px}
+.starter li{padding-left:4px;margin-bottom:8px}
+#starter-progress:not(:empty){font-size:13px;line-height:1.8;margin:18px 0}
+#starter-progress progress{display:block}
+.preferences .pref-main{gap:0;padding:6px 16px}
+.pref-main>button,.pref-main>label{display:flex;align-items:center;text-align:left;gap:14px;cursor:pointer;padding:14px 6px;margin:0;min-width:0;font-weight:535}
+.pref-main>*+*{border-top:1px solid var(--line)}
+.pref-main span{flex:1}
+.pref-main small{font-size:13px;font-weight:430;color:var(--muted)}
+.pref-main>button>svg{color:var(--muted);width:17px}
+.pref-group{border-top:1px solid var(--line);scroll-margin-top:14px}
+.pref-group summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:12px;font-weight:540;padding:17px 4px}
+.pref-group summary::-webkit-details-marker{display:none}
+.pref-group summary:after{content:'';margin:0 6px 3px auto;width:7px;height:7px;border-right:1.75px solid var(--muted);border-bottom:1.75px solid var(--muted);transform:rotate(45deg)}
+.pref-group[open] summary:after{transform:rotate(225deg);margin-bottom:0}
+.pref-group summary svg{color:var(--muted)}
+.pref-group[open]{padding-bottom:20px}
+.pref-group[open] summary,.pref-group[open] summary svg{color:var(--purple)}
+#privacy button{display:inline;padding:4px}
+@media(max-height:800px){
+ #welcome{gap:16px}
+ #orb{width:19dvh;margin-bottom:10px}
+ #intro-link{margin-top:9px}
+ .quick-head{margin-bottom:4px}
+ #suggestions button{gap:8px;padding:12px}
+ #suggestions button .launch-go{top:11px;right:12px}
+ #today-preview{margin-top:7px}
+ #today-preview button{padding:9px 12px}
+ .rule{margin-block:14px}
+}
+@media(max-width:650px){
+ #welcome{gap:clamp(15px,5vh,42px)}
+ #prompt{font-size:14px}
+ #suggestions button{gap:10px;justify-content:flex-start;font-size:13px;padding:12px;min-height:56px}
+ #suggestions button .launch-go{display:none}
+ #today-preview button{gap:7px;font-size:12px;padding:10px}
+ #model{min-width:0}
+ #model b{white-space:nowrap;text-overflow:ellipsis;max-width:24vw}
+ #privacy{max-width:92vw}
+ .starter{padding:20px 16px}
+ .starter input:not([type=radio]),.starter textarea{font-size:16px}
+ .starter-actions button{font-size:13px;padding:11px 12px}
+ .starter-date{flex-wrap:wrap}
+ .starter-date label{min-width:132px}
+ .starter-top{gap:8px}
+ .starter-top h2{font-size:19px}
+ .starter-dates button{font-size:12px;padding:7px 10px}
+ .pref-main small{font-size:12px}
+}
+@media(max-width:370px){
+ #suggestions button{padding:8px;gap:6px;font-size:11.75px}
+ .starter-actions button{flex:1}
+}
+@media(max-height:690px){
+ #welcome{gap:14px}
+ #suggestions button{padding:9px}
+ #orb{width:16vh;min-width:78px}
+ #intro-link{margin-top:9px;padding:6px 10px}
+}
+@media(max-height:540px){
+ #suggestions{display:grid}
+ #welcome{padding-block:10px}
+ .quick-head{margin-bottom:6px}
+ #suggestions button{flex-direction:row;align-items:center;font-size:12px}
+ #suggestions button .launch-go{display:none}
+}
+
+.starter-dictate{justify-self:start;font-size:13px;margin-top:-11px;padding:6px 9px;color:var(--purple);background:var(--light)}
+.starter-dictate svg{width:16px;height:16px}
+.starter [data-cancel]{margin-left:auto}

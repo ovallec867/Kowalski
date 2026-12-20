@@ -20,7 +20,7 @@ const TaskUI = (() => {
   const overdue=(t,now)=>pending(t)&&t.due&&dateTime(t.due,t.time||'23:59')<now
   const dateTime=(day,time)=>new Date(day+'T'+time+':59.999')
   let selection=4,mode='Lista',project='',query='',status='',priority='',tag='',vault='',cal='Mensual'
-  let cursor=new Date(),writing=false,drag=null
+  let cursor=new Date(),writing=false,drag=null,expanded=false
   const reset=()=>{project=query=status=priority=tag=''}
   function collections(now){
     const today=iso(now),week=startWeek(now),first=iso(week),last=iso(shift(week,6))
@@ -100,9 +100,39 @@ const TaskUI = (() => {
       '<small>'+esc([t.project,...t.tags.map(s=>'#'+s)].filter(Boolean).join(' · '))+sub+'</small></button>'
   }
   const edit=t=>'<button class="task-edit" title="Editar tarea" data-edit="'+esc(t.id)+'">'+icon('pencil-line')+'</button>'
-  function list(items){
-    return items.map(t=>'<div class="task-line"><input aria-label="Completar '+esc(t.text)+'" type="checkbox" data-toggle="'+esc(t.id)+'" '+(t.done?'checked':'')+'>'+
-      titleButton(t)+deadline(t)+chip(t,'priority')+chip(t,'status')+edit(t)+'</div>').join('')
+  function list(items,simple=false){
+    return items.map(t=>'<div class="task-line"><input aria-label="'+(t.done?'Reabrir ':'Completar ')+esc(t.text)+'" type="checkbox" data-toggle="'+esc(t.id)+'" '+(t.done?'checked':'')+'>'+
+      titleButton(t)+deadline(t)+(simple?(t.priority==='Urgente'?chip(t,'priority'):''):chip(t,'priority')+chip(t,'status'))+edit(t)+'</div>').join('')
+  }
+  function daily(now,{open,groups:folders}){
+    const completed=folders[5].sort((a,b)=>b.completed.localeCompare(a.completed))
+    const today=iso(now),groups=[[],[],[],[]]
+    for(const t of open){
+      const day=due(t)
+      // Una fecha de inicio anterior, por sí sola, no implica retraso.
+      if(overdue(t,now))groups[1].push(t)
+      else if(day===today)groups[0].push(t)
+      else if(day>today)groups[2].push(t)
+      else groups[3].push(t)
+    }
+    const order=t=>due(t)+(t.time||'24:00')
+    const section=(label,symbol,tone,items)=>{
+      items.sort((a,b)=>order(a).localeCompare(order(b)))
+      return '<section class="day-section"><h3><i class="'+tone+'">'+icon(symbol)+'</i>'+label+'<small>'+items.length+'</small></h3>'+
+        (items.length?list(items,true):'<small>No tienes tareas pendientes para hoy.</small>')+'</section>'
+    }
+    return '<div class="task-heading"><div><small>'+format(now,{weekday:'long',day:'numeric',month:'long'})+'</small><h2>Tareas</h2></div>'+
+      '<button class="primary" data-launch="task">'+icon('plus')+'Nueva tarea</button></div>'+
+      '<div class="task-bar"><span>'+(open.length===1?'1 tarea pendiente':open.length+' tareas pendientes')+'</span>'+
+      '<button data-task-layout="full">'+icon('layout-grid')+'Vista completa</button></div>'+
+      (open.length?[
+        ['Hoy','sun','lilac'],['Atrasadas','clock','rose'],['Próximas','calendar-days','blue'],['Sin fecha límite','folder','peach']
+      ].map(([label,symbol,tone],i)=>i&&!groups[i].length?'':section(label,symbol,tone,groups[i])).join(''):
+        '<section class="day-section task-empty"><i class="mint">'+icon('circle-check')+'</i><b>Todo al día</b>'+
+        '<small>Usa «Nueva tarea» o dile a Mark «Anota como tarea comprar fruta mañana».</small></section>')+
+      (completed.length?'<details class="day-section day-done" '+($('.day-done')?.open?'open':'')+'>'+
+        '<summary>Completadas · '+completed.length+'</summary>'+list(completed,true)+'</details>':'')+
+      TaskAlerts.controls()+timerPanel()
   }
   function table(items){
     return '<div class="task-scroll"><table><thead><tr><th>Tarea</th><th>Inicio</th><th>Límite</th><th>Prioridad</th><th>Estado</th><th></th></tr></thead><tbody>'+
@@ -168,11 +198,21 @@ const TaskUI = (() => {
     }
     if(project&&!c.projects.has(project))project=''
     const timersOpen=!!$('.task-timers')?.open
+    if(Start.simple()&&!expanded){
+      page.innerHTML='<div id="tasks-app" class="task-day">'+daily(now,c)+'</div>'
+      const root=$('#tasks-app')
+      root.onclick=onClick
+      root.onchange=onChange
+      $('.task-timers').open=timersOpen
+      tick()
+      return
+    }
     const focused=document.activeElement?.id==='task-search'
     const scroll=$('.task-scroll')?.scrollLeft||0
     const folderScroll=$('.task-folders')?.scrollLeft||0
     const start=focused?document.activeElement.selectionStart:0
-    page.innerHTML='<div id="tasks-app">'+stats(now,c)+TaskAlerts.controls()+'<div class="task-layout">'+sidebar(c)+
+    const back=Start.simple()?'<button data-task-layout="simple">'+icon('arrow-left')+'Lo esencial</button>':''
+    page.innerHTML='<div id="tasks-app">'+back+stats(now,c)+TaskAlerts.controls()+'<div class="task-layout">'+sidebar(c)+
       '<div class="task-body">'+controls()+'<div class="task-bar"><button class="quick-add" data-new="quick">'+icon('plus')+'Tarea rápida</button>'+
       '<small id="result-count"></small></div><div id="task-results"></div></div></div>'+timerPanel()+'</div>'
     results()
@@ -211,6 +251,13 @@ const TaskUI = (() => {
   function onClick(e){
     const d=e.target.closest('button')?.dataset
     if(!d)return
+    if(d.taskLayout){
+      expanded=d.taskLayout==='full'
+      render()
+      $('#panel').scrollTop=0
+      $('[data-task-layout]')?.focus({preventScroll:true})
+      return
+    }
     if(d.alerts!==undefined)return TaskAlerts.request()
     if(d.new)return openTaskEditor(null,d.new==='quick',{...prefill(),...(d.status?{status:d.status}:{})})
     if(d.day)return openTaskEditor(null,false,{...prefill(),due:d.day})
@@ -257,7 +304,18 @@ const TaskUI = (() => {
         if(mode==='Calendario'&&created&&due(created))cursor=date(due(created))
       }
       render()
-      toast({create:'Tarea creada',update:'Tarea actualizada',archive:'Tarea archivada',restore:'Tarea restaurada',duplicate:'Tarea duplicada',delete:'Tarea eliminada'}[op])
+      const saved=find(result.changed)
+      if(op==='update'&&changes.status==='Completada'&&Object.keys(changes).length===1&&
+          task.repeat==='Nunca'&&pending(task)&&saved?.done){
+        const source=result.config.vault
+        toast('Tarea completada',()=>{
+          if(source!==data.config.vault||source!==vault)return toast('Cambió la carpeta de memoria. Revisa tus tareas.')
+          // La versión guardada evita sobrescribir ediciones posteriores de Obsidian.
+          action('update',saved,{status:task.status})
+        })
+      }else{
+        toast({create:'Tarea creada',update:'Tarea actualizada',archive:'Tarea archivada',restore:'Tarea restaurada',duplicate:'Tarea duplicada',delete:'Tarea eliminada'}[op])
+      }
       return true
     }catch(err){
       fail(err)

@@ -27,11 +27,18 @@ async function api(endpoint,payload={}){
   if(!r.ok) throw Error(result.error||'No se pudo completar la operación.')
   return result
 }
-function toast(message){
+function toast(message,undo){
   clearTimeout(toastTimeout)
-  $('#toast').textContent=message
-  $('#toast').hidden=false
-  toastTimeout=setTimeout(()=>$('#toast').hidden=true,5000)
+  const notice=$('#toast')
+  notice.textContent=message
+  if(undo){
+    const button=document.createElement('button')
+    button.textContent='Deshacer'
+    button.onclick=()=>{clearTimeout(toastTimeout);notice.hidden=true;undo()}
+    notice.append(button)
+  }
+  notice.hidden=false
+  toastTimeout=setTimeout(()=>{notice.hidden=true;notice.replaceChildren()},undo?10000:5000)
 }
 function fail(error){
   toast(error instanceof TypeError?'No puedo conectar con Mark. Comprueba la terminal.':error.message)
@@ -70,9 +77,9 @@ function renderChat(){
   $('#messages').innerHTML=(active||[]).map((m,i)=>{
     if(m.role==='user')return '<div class="msg user">'+(m.image?'<img alt="Captura enviada" src="data:image/jpeg;base64,'+esc(m.image)+'">':'')+'<p>'+esc(m.content)+'</p></div>'
     const info=[...(m.agents||[]).slice(1),m.model].filter(Boolean).join(' · ')
-    return '<div class="msg"><div class="by"><img src="mark.svg" alt=""><b>'+esc(system.agent_name)+'</b><small>'+esc(info)+'</small><button title="Copiar" data-copy="'+i+'">'+icon('copy')+'</button><button title="Leer en voz alta" data-read="'+i+'">'+icon('volume-2')+'</button></div><p>'+formatted(m.content)+'</p>'+
+    return '<div class="msg"><div class="by"><img src="mark.svg" alt=""><b>'+esc(system.agent_name)+'</b><small>'+esc(info)+'</small><button title="Copiar" data-copy="'+i+'">'+icon('copy')+'</button><button title="Leer en voz alta" data-read="'+i+'">'+icon('volume-2')+'</button></div><p>'+formatted(m.content)+'</p>'+Start.receipt(m,i)+
       (m.repository!==undefined?'<div class="choice"><button class="primary" data-repo="'+i+'">'+icon('git-branch')+' Ver repositorios</button></div>':'')+
-      (m.confirm?'<div class="choice"><button class="primary" data-yes="'+i+'">Confirmar</button><button class="secondary" data-no="'+i+'">Cancelar</button></div>':'')+'</div>'
+      (m.confirm?'<div class="choice"><button class="primary" data-yes="'+i+'">'+Start.approve(m.operation)+'</button><button class="secondary" data-no="'+i+'">Cancelar</button></div>':'')+'</div>'
   }).join('')+(busy?'<div class="by thinking"><img src="mark.svg" alt="">'+esc(system.agent_name)+' está trabajando…</div>':'')
   $('#thread').scrollTop=$('#thread').scrollHeight
   $('#send').disabled=busy
@@ -88,7 +95,9 @@ function resize(){
   input.style.height='auto'
   input.style.height=input.scrollHeight+'px'
 }
-function newChat(){
+async function newChat(){
+  if(busy)return
+  if((input.value.trim()||attachment)&&!await ask('¿Nueva conversación?','Se descartará el borrador actual.','Continuar'))return
   if(busy)return
   active=null
   removeImage()
@@ -99,6 +108,7 @@ function setState(result){
   $('#task-count').textContent=data.tasks.filter(TaskUI.pending).length||''
   if(data.warning)toast(data.warning)
   TaskAlerts.schedule()
+  if(system)Start.home()
   tick()
 }
 async function sync(){
@@ -119,11 +129,15 @@ async function send(){
   try{
     result=await api('chat',{text,history,image})
     if(result.warning)toast(result.warning)
-  }catch(e){result={reply:e.message}}
+  }catch(e){
+    result={reply:e.message}
+    if(!image&&/^(?:recu[eé]rdame|av[ií]same)\b/i.test(text))result.receipt={kind:'alerts'}
+  }
   finish(result)
 }
 function finish(result){
-  active.push({role:'assistant',content:result.reply,agents:result.agents,model:result.model,confirm:result.confirm,repository:result.repository})
+  result=Start.friendly(result)
+  active.push({role:'assistant',content:result.reply,agents:result.agents,model:result.model,confirm:result.confirm,repository:result.repository,receipt:result.receipt,operation:result.operation})
   busy=false
   storeChats();renderChat()
   sync().then(()=>{if(view==='tasks'||view==='memory')panel()}).catch(fail)
@@ -180,6 +194,7 @@ async function organize(text){
 function title(name,info){return '<h2>'+name+'</h2><p>'+info+'</p>'}
 function panel(){
   const section=$('#page')
+  section.classList.toggle('preferences',view==='settings')
   section.classList.toggle('task-page',view==='tasks')
   if(view==='tasks'){
     TaskUI.render()
@@ -190,14 +205,14 @@ function panel(){
       '<div id="memory-map"></div>'+
       '<form id="add" class="row"><input required maxlength="600" placeholder="¿Qué quieres que recuerde?"><button class="primary">'+icon('plus')+' Añadir</button></form>'+
       '<h3>Recuerdos</h3>'+data.notes.map(r=>'<div class="item"><i class="lilac">'+icon('sticky-note')+'</i><span>'+esc(r.text)+'</span><button data-forget="'+esc(r.id)+'" title="Archivar recuerdo">'+icon('archive')+'</button></div>').join('')+
-      (!data.notes.length?'<p>Tu memoria está vacía.</p>':'')+'<h3>Carpeta de memoria</h3><p>'+esc(data.config.vault)+'</p><button class="secondary" data-view="settings">Cambiar carpeta</button>'
+      (!data.notes.length?'<p>Tu memoria está vacía.</p>':'')+'<h3>Carpeta de memoria</h3><p>'+esc(data.config.vault)+'</p><button class="secondary" data-view="settings" data-section="locations">Cambiar carpeta</button>'
     MemoryMap.render($('#memory-map'))
     $('#add').onsubmit=e=>{e.preventDefault();const v=$('#add input').value.trim();if(v)organize('Recuerda que '+v)}
   }else if(view==='team'){
     section.innerHTML='<div id="agents"></div>'
     renderAgents($('#agents'))
   }else if(view==='help'){
-    section.innerHTML=title('Guía de comandos','Elige un ejemplo para editarlo antes de enviarlo. Usa una orden por mensaje. Las acciones sobre tu equipo requieren confirmación.')+Object.entries(examples).map(([label,list])=>'<h3>'+label+'</h3>'+list.map(v=>'<div class="item"><span>'+esc(v)+'</span><button title="Probar" data-example="'+esc(v)+'">'+icon('arrow-up-right')+'</button></div>').join('')).join('')
+    Guide.render(section)
   }else if(view==='settings')settings()
 }
 function navigate(name){
@@ -218,23 +233,34 @@ function navigate(name){
 async function refreshSystem(){
   system=await api('system')
   $('#model b').textContent=system.agent_name
-  $('.hero em').textContent=system.agent_name
-  $('#model-text').textContent=system.model_name||'Sin modelo'
   if(system.warning)toast(system.warning)
-  $('#model').title='Configurar modelo'
-  if(!system.model_name)$('#privacy').innerHTML='<button data-view="settings">Activa la IA local en Ajustes '+icon('arrow-right')+'</button>'
-  else $('#privacy').textContent='El historial se guarda en este navegador'
+  Start.home()
+  Start.status()
+}
+function openSettingsGroup(id){
+  if(!['locations','tech','dictation'].includes(id))return
+  if(view!=='settings')navigate('settings')
+  const group=document.getElementById(id)
+  group.open=true
+  group.scrollIntoView({block:'start'})
+  group.querySelector('summary').focus({preventScroll:true})
 }
 function settings(){
-  $('#page').innerHTML=title('Ajustes','Mark funciona en el equipo donde lo iniciaste.')+
-    '<div class="card"><label class="row"><input type="checkbox" id="dark">Modo oscuro</label></div><div id="catalog"></div><h3>Descargas locales</h3><div class="card" id="models"></div><h3>Memoria y archivos</h3><form id="config" class="card">'+
+  $('#page').innerHTML=title('Ajustes','Personaliza cómo quieres usar '+esc(system.agent_name)+'.')+
+    '<div class="card pref-main"><button data-launch="intro"><i class="lilac">'+icon('palette')+'</i><span>Mi espacio<small id="profile-label">'+esc(Start.profileLabel())+'</small></span>'+icon('chevron-right')+'</button>'+
+    '<label><i class="blue">'+icon('moon')+'</i><span>Modo oscuro</span><input type="checkbox" id="dark"></label>'+
+    '<button data-launch="ai"><i class="mint">'+icon('sparkles')+'</i><span>Inteligencia artificial<small id="setup-label"></small></span>'+icon('chevron-right')+'</button></div>'+
+    '<h3>Voz del asistente</h3><div id="speech"></div>'+
+    '<h3>Más opciones</h3><details class="pref-group" id="locations"><summary>'+icon('folder-open')+'Memoria, Obsidian y archivos</summary><form id="config" class="card">'+
     [['vault','Bóveda de Obsidian o carpeta de memoria'],['folder','Carpeta de trabajo']].map(([k,label])=>'<label for="'+k+'">'+label+'</label><div class="row"><input id="'+k+'" required value="'+esc(data.config[k])+'"><button type="button" title="Elegir carpeta" class="secondary" data-browse="'+k+'">'+icon('folder-open')+'</button></div>').join('')+
     '<small>Elige carpetas existentes. Mark crea una subcarpeta Kowalski en tu bóveda. Cambiar de ruta conserva los archivos en su ubicación anterior.</small>'+
     '<label class="row"><input type="checkbox" id="journal" '+(data.config.journal?'checked':'')+'>Copiar mensajes y respuestas al diario de Obsidian</label><small>Solo texto, sin imágenes ni resultados de confirmaciones. Si sincronizas la bóveda, las copias también se sincronizan.</small>'+
-    '<div><button class="primary">Guardar carpetas y diario</button></div></form>'+
-    '<h3>Voz del asistente</h3><div id="speech"></div><h3>Dictado y vídeo</h3><div class="card"><b>'+(system.voice?'Dictado local activo · Vosk':'Dictado del navegador')+'</b><small>'+(system.voice?'El audio se procesa en tu equipo.':'Tu navegador puede procesar audio en internet. Instala Vosk para dictar sin conexión. Consulta VOICE.md.')+'</small>'+(system.voice?'':'<button class="secondary" id="install-voice">Instalar dictado local</button>')+'<b>FFmpeg · '+(system.ffmpeg?'disponible':'pendiente de instalar')+'</b></div>'+
-    '<h3>Repositorios</h3><div class="card"><small>Pega un enlace público de GitHub, revisa los avisos y elige un agente para el proyecto.</small><div><button class="secondary" data-view="repositories">'+icon('git-branch')+' Probar repositorio</button></div></div>'+
-    '<h3>Privacidad</h3><p>Las conversaciones permanecen en este navegador. Borrarlas aquí conserva los recuerdos, las tareas y los diarios ya escritos en tu bóveda.</p><button id="clear" class="secondary">Borrar historial del navegador</button>'
+    '<div><button class="primary">Guardar carpetas y diario</button></div></form></details>'+
+    '<details class="pref-group" id="dictation"><summary>'+icon('mic')+'Dictado y vídeo</summary><div class="card"><b>'+(system.voice?'Dictado local activo · Vosk':'Dictado del navegador')+'</b><small>'+(system.voice?'El audio se procesa en tu equipo.':'Tu navegador puede procesar audio en internet. Instala Vosk para dictar sin conexión. Consulta VOICE.md.')+'</small>'+(system.voice?'':'<button class="secondary" id="install-voice">Instalar dictado local</button>')+'<b>FFmpeg · '+(system.ffmpeg?'disponible':'pendiente de instalar')+'</b></div></details>'+
+    '<details class="pref-group" id="tech"><summary>'+icon('cpu')+'Modelos de IA y descargas</summary><div id="catalog"></div><h3>Descargas locales</h3><div class="card" id="models"></div></details>'+
+    '<details class="pref-group"><summary>'+icon('git-branch')+'Repositorios</summary><div class="card"><small>Pega un enlace público de GitHub, revisa los avisos y elige un agente para el proyecto.</small><div><button class="secondary" data-view="repositories">'+icon('git-branch')+' Probar repositorio</button></div></div></details>'+
+    '<details class="pref-group"><summary>'+icon('shield-check')+'Privacidad e historial</summary><p>Las conversaciones permanecen en este navegador. Borrarlas aquí conserva los recuerdos, las tareas y los diarios ya escritos en tu bóveda.</p><button id="clear" class="secondary">Borrar historial del navegador</button></details>'
+  Start.status()
   $('#dark').checked=document.documentElement.dataset.theme==='dark'
   $('#dark').onchange=e=>{
     const theme=e.target.checked?'dark':'light'
@@ -279,24 +305,25 @@ function renderModels(){
     '<small>Sin tarifas por token. El tamaño de cada descarga es aproximado. La velocidad depende de tu equipo.</small>'+
     system.choices.map((m,i)=>'<div class="item"><span>'+esc(m)+'<br><small>'+choices[i][0]+' · '+choices[i][1]+'</small></span>'+(system.models.includes(m)?'Instalado':'<button class="secondary" data-pull="'+m+'">'+icon('download')+' Descargar</button>')+'</div>').join('')+'<div id="progress"></div>')
   $('#refresh').onclick=()=>refreshSystem().then(()=>{renderModels();if($('#catalog'))renderCatalog($('#catalog'))}).catch(fail)
-  progress()
+  trackDownload()
 }
 async function save(config){
   try{setState(await api('settings',config));await refreshSystem();toast('Ajustes guardados. Las propuestas pendientes caducaron.')}
   catch(e){fail(e)}
 }
-function progress(){
+function trackDownload(){
   const d=data.download
   if(d.model&&$('#progress')){
     $('#progress').innerHTML=esc(d.model+' · '+d.status)+'<progress max="100" value="'+Number(d.percent)+'"></progress>'
     document.querySelectorAll('[data-pull]').forEach(b=>b.disabled=d.running)
   }
   clearTimeout(poll)
+  Start.progress()
   if(d.running)poll=setTimeout(async()=>{
     try{
       await sync()
       if(!data.download.running){await refreshSystem();renderModels();if($('#catalog'))renderCatalog($('#catalog'));toast(data.download.status)}
-      else progress()
+      else trackDownload()
     }catch(e){fail(e)}
   },1500)
 }
@@ -323,7 +350,7 @@ document.querySelectorAll('[data-i]').forEach(b=>{
 $('#expand').onclick=()=>menu(true)
 $('#collapse').onclick=$('#scrim').onclick=()=>menu(false)
 narrow.onchange=()=>menu(!narrow.matches)
-$('#model').onclick=()=>navigate('settings')
+$('#model').onclick=()=>Start.open('ai')
 $('#clock').onclick=()=>navigate('tasks')
 $('#new').onclick=newChat
 $('#send').onclick=send
@@ -348,21 +375,19 @@ document.addEventListener('click',async e=>{
   if(!button||!data)return
   const d=button.dataset
   try{
-    if(d.view)navigate(d.view)
-    if(d.start==='note')draft('Recuerda que ')
-    if(d.start==='screen')capture()
-    if(d.start==='web'){draft('Abre YouTube');send()}
-    if(d.start==='day'){
-      if(!data.tasks.some(TaskUI.pending))navigate('tasks')
-      else{draft(system.model_name?'Organiza mi día por prioridades a partir de mis tareas pendientes.':'Tareas pendientes');send()}
+    if(d.view){
+      if(d.view==='settings'&&d.section)openSettingsGroup(d.section)
+      else navigate(d.view)
     }
+    if(d.launch)Start.open(d.launch)
+    if(d.receipt!==undefined)await Start.follow(active[d.receipt])
     if(d.agent)draft('@'+d.agent+' ')
     if(d.teach)draft('Enseña a '+d.teach+': ')
     if(d.example)draft(d.example)
     if(d.timer)organize('Temporizador '+d.timer+' minutos para '+(d.timer==='25'?'concentración':'descanso'))
     if(d.stop)organize('Cancela temporizador '+d.stop)
     if(d.forget&&await ask('¿Archivar este recuerdo?','Quedará como una cita en Markdown. Mark dejará de usarlo como recuerdo.','Archivar'))organize('Olvida '+d.forget)
-    if(d.chat&&!busy){active=chats[d.chat];removeImage();input.value='';navigate('chat')}
+    if(d.chat!==undefined)await QuickFind.conversation(chats[d.chat])
     if(d.remove&&!busy&&await ask('¿Eliminar conversación?','Solo se borrará de este navegador.','Eliminar')){
       if(chats[d.remove]===active){active=null;renderChat()}
       chats.splice(d.remove,1);storeChats()
@@ -375,17 +400,16 @@ document.addEventListener('click',async e=>{
       const result=await api('browse')
       if(result.path&&$('#'+d.browse))$('#'+d.browse).value=result.path
     }
-    if(d.pull){
-      data.download=await api('pull',{model:d.pull});progress()
-    }
+    if(d.pull)await Start.download(d.pull)
   }catch(err){fail(err)}
 })
 async function boot(){
   try{
     await sync();await refreshSystem()
-    recent();navigate('chat');progress()
+    recent();Start.init();navigate('chat');trackDownload()
   }catch(e){
     $('#prompt').textContent=e.message
+    Start.disconnected()
     fail(e)
   }
 }

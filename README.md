@@ -4,15 +4,24 @@ Mark es un asistente personal en español para tu computador. Puedes hablarle, e
 
 [Descargar ZIP desde GitHub](https://github.com/ovallec867/Kowalski/archive/refs/heads/main.zip) · [Instalación paso a paso](INSTALL.md) · [Comandos](ACTIONS.md) · [Agentes y modelos](CATALOG.md) · [Modelos locales](MODELS.md) · [Tareas](TASKS.md) · [Memoria](MEMORY.md) · [Repositorios](REPOSITORIES.md) · [Voz](VOICE.md)
 
-![Pantalla principal de Mark con su modelo local](docs/mark.png)
+![Inicio de Mark en modo básico con accesos a tareas, ideas, recordatorios y YouTube](docs/inicio.png)
+
+[Vista para pantallas pequeñas](docs/movil.png) · [Lista diaria de tareas](docs/hoy.png)
 
 ## Empieza aquí
 
 1. Descarga el ZIP y **extrae toda la carpeta**. En Windows abre **Iniciar.cmd**, en macOS **Iniciar.command** y en Linux **Iniciar.sh**. Si no se abre, consulta [las alternativas de instalación](INSTALL.md).
-2. Deja abierta la terminal. Prueba «Recuerda que estoy preparando un viaje» y «¿Qué recuerdas?». Para terminar pulsa Ctrl+C en la terminal.
-3. Para conversar con una IA, instala [Ollama](https://ollama.com/download) si el iniciador no lo ofrece. En **Ajustes**, pulsa **Descargar** junto a **qwen3:4b**. El modelo ocupa unos 2,5 GB. Para analizar capturas añade **qwen3-vl:2b** y mantén la selección automática.
-4. En **Ajustes** puedes elegir una bóveda de Obsidian existente y una carpeta de trabajo. También puedes dejar las predeterminadas. Obsidian es opcional.
-5. Usa el micrófono para dictar y revisar el texto. **Modo voz** envía cada turno tras una pausa, lee la respuesta e intenta escuchar el siguiente turno. Sal con Esc. Para dictar sin conexión, pulsa **Instalar dictado local** en Ajustes. Si el navegador admite ventanas flotantes, el icono junto al altavoz permite seguir la conversación sobre otras aplicaciones.
+2. Mantén abierta la terminal mientras usas Mark. Pulsa **Primeros pasos** y elige **Lo esencial** para tener una lista sencilla de tareas. Tu nombre es opcional. Puedes cambiar la vista en **Ajustes → Mi espacio**.
+3. Pulsa **Recordatorio → Dictar**, di «Llamar al taller» y revisa el texto. También puedes escribirlo. Elige **Mañana**, indica la hora y pulsa **Programar aviso**. Déjalo abierto para recibir el aviso. Cuando quieras cerrar Mark, pulsa Ctrl+C en la terminal.
+
+## Cómo encontrar lo que necesitas
+
+- **Qué puedo hacer** reúne 48 ejemplos por tema. Elige uno para llevarlo al chat, cámbialo y envíalo cuando quieras. Cada ejemplo indica si necesita IA o confirmación.
+- **Buscar** (Ctrl+K o ⌘K) encuentra conversaciones, recuerdos, tareas, ejemplos y ajustes. Prueba «micrófono» o «bóveda». La búsqueda se realiza en el navegador.
+- **Más herramientas** muestra Agentes y Repositorios si elegiste Lo esencial. Con **Todo a mano** los verás directamente en el menú.
+- **Modo básico** permite guardar ideas, organizar tareas y programar avisos sin instalar un modelo. Para conversar con IA pulsa el indicador junto al nombre de Mark y sigue las instrucciones para [Ollama](https://ollama.com/download). La instalación ligera ocupa unos 400 MB y la recomendada, unos 2,5 GB. Para analizar capturas añade `qwen3-vl:2b` en **Ajustes → Modelos de IA y descargas** y mantén la selección automática.
+- **Ajustes → Memoria, Obsidian y archivos** permite elegir la carpeta donde se guardan las tareas y los recuerdos. Puedes conservar la predeterminada. Obsidian es opcional.
+- **Dictar** te permite revisar el texto. El navegador puede enviar el audio a un servicio externo. Para dictar sin conexión, abre **Ajustes → Dictado y vídeo** e instala el dictado local. **Modo voz** envía cada turno tras una pausa, lee la respuesta e intenta escuchar el siguiente turno. Sal con Esc.
 
 Para instalarlo con OpenCode o Codex en tu portátil, copia esta petición en el asistente que tengas instalado allí.
 
@@ -25,7 +34,7 @@ Para instalarlo con OpenCode o Codex en tu portátil, copia esta petición en el
 - En **Memoria → Ver mapa** explora los enlaces entre notas, busca una idea y ábrela en Obsidian. [Ver captura del mapa](docs/mapa.png).
 - En **Agentes** crea, edita o elimina especialistas. Si cambias de idea puedes restaurar los originales. Mark permanece como coordinador. Define qué hace y elige un modelo del [catálogo de Ajustes](CATALOG.md). Para llevarte una definición de modelo de un equipo a otro puedes adaptar el ejemplo JSON. Los pesos de Ollama se descargan por separado.
 - En **Ajustes → Voz del asistente** prueba las voces locales Claude y Daniela o la de tu equipo. También puedes configurar tu propia API. Si el proveedor falla, Mark busca una voz española local en el navegador. El [dictado y la lectura](VOICE.md) se configuran por separado.
-- En **Tareas** elige lista, Kanban, calendario o tabla. Los proyectos, el progreso y los avisos se calculan desde el [Markdown de la bóveda](TASKS.md). Abre una tarea para ver sus subtareas, duplicarla, archivarla o eliminarla. El archivo de tareas existente se conserva. Haz una copia de tu bóveda antes de actualizar si sincronizas desde varios equipos.
+- En **Tareas**, pulsa **Vista completa** si usas Lo esencial. Elige lista, Kanban, calendario o tabla. Los proyectos, el progreso y los avisos se calculan desde el [Markdown de la bóveda](TASKS.md). Abre una tarea para ver sus subtareas, duplicarla, archivarla o eliminarla. El archivo de tareas existente se conserva. Haz una copia de tu bóveda antes de actualizar si sincronizas desde varios equipos.
 
 ## Ideas para probar
 
@@ -35,6 +44,9 @@ Para instalarlo con OpenCode o Codex en tu portátil, copia esta petición en el
 | Pon jazz para estudiar en YouTube | Intenta abrir un video tras tu confirmación y muestra los resultados si no logra identificarlo |
 | Abre YouTube y busca música para trabajar | Una propuesta para abrir los resultados en tu navegador |
 | Abre Steam | Abre la aplicación instalada tras tu confirmación |
+| Recuérdame mañana a las nueve y media llamar al taller | Crea una tarea con aviso a las 09:30 |
+| ¿Qué tengo para hoy? | Muestra las tareas pendientes de hoy |
+| Mis recordatorios | Consulta los próximos avisos y temporizadores activos |
 | Tarea preparar mi propuesta comercial | Crea una tarea con casilla en Markdown |
 | Recuérdame en 25 minutos descansar | Un temporizador persistente. Mantén la página abierta para que avise a tiempo |
 | Enseña a Vega: usa pesos colombianos | Guarda una preferencia para futuras conversaciones |
@@ -68,6 +80,6 @@ Mark abre páginas y programas conocidos. Para cuentas, compras y descargas de j
 
 Desde la raíz, ejecuta `python3 -m unittest -v` y `python3 mark.py`. En Windows puedes usar `py -3` en lugar de `python3`. Las pruebas HTTP y de memoria usan carpetas temporales. La integración de vídeo requiere FFmpeg y ffprobe. Para un perfil de prueba indica `--home /ruta/a/una/carpeta`, un puerto diferente con `--port 8766` y opcionalmente `--no-browser`. El motor de voz y Ollama siguen siendo del usuario del sistema.
 
-Las comprobaciones visuales opcionales se ejecutan con `python3 checks/browser.py`, `python3 checks/repos_browser.py` y `python3 checks/voices.py` si ya tienes Playwright para Python y Chromium. Usan perfiles temporales, un servidor local y datos de prueba.
+Con Playwright para Python y Chromium, ejecuta cada archivo de `checks/` desde la raíz, por ejemplo `python3 checks/welcome.py`. Los siete recorridos comprueban el inicio con dictado simulado, la búsqueda, la guía, las dos vistas de tareas, los repositorios y las voces. Usan perfiles temporales, un servidor local y datos de prueba. Para incluir las pruebas de ejecución en contenedores debes tener Docker disponible y definir `KOWALSKI_TEST_DOCKER=1` antes de probar.
 
 En la interfaz se incluyen [Inter](licenses/Inter.txt) y [los iconos Lucide](licenses/Lucide.txt). La organización funcional de [Dino](https://github.com/omarzamurai/dino) sirvió de referencia. La implementación de Kowalski es independiente.

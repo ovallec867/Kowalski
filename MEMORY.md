@@ -4,7 +4,7 @@ Elige una carpeta privada como bóveda de Mark. Si ya usas Obsidian, elige la mi
 
 ## Mapa de memoria
 
-En **Ajustes → Memoria y archivos**, elige la carpeta raíz de la bóveda. En **Memoria → Ver mapa**, cada punto representa un archivo Markdown. Los puntos morados conectan con más de una nota. El mapa usa los enlaces escritos en las notas y respeta las que siguen sueltas.
+En **Ajustes → Memoria, Obsidian y archivos**, elige la carpeta raíz de la bóveda. En **Memoria → Ver mapa**, cada punto representa un archivo Markdown. Los puntos morados conectan con más de una nota. El mapa usa los enlaces escritos en las notas y respeta las que siguen sueltas.
 
 1. Crea `Viaje.md` y `Presupuesto.md` en Obsidian. En la primera, escribe `[[Presupuesto]]`.
 2. Dile a Mark «Recuerda reservar el hotel para el [[Viaje]]». En el mapa verás las conexiones entre Recuerdos, Viaje y Presupuesto.

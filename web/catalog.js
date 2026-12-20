@@ -68,7 +68,7 @@
       (templates.length?'<div class="row cat-foot cat-restore"><small>Restaurar con las instrucciones originales</small>'+
         templates.map((t,i)=>'<button data-restore="'+i+'">'+icon('rotate-ccw')+' Restaurar '+esc(t.name)+'</button>').join('')+'</div>':'')+
       '<div class="row cat-foot"><small>Las enseñanzas quedan en la memoria como preferencias.</small>'+
-      '<button data-view="settings">Configurar modelos '+icon('arrow-right')+'</button></div>'
+      '<button data-view="settings" data-section="tech">Configurar modelos '+icon('arrow-right')+'</button></div>'
     root.querySelector('[data-add]').onclick=()=>editAgent(root,snapshot)
     root.querySelectorAll('[data-edit]').forEach(button=>{
       button.onclick=()=>editAgent(root,snapshot,agents[button.dataset.edit])
