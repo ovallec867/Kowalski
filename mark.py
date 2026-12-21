@@ -24,6 +24,9 @@ from memory_map import graph
 from repositories import Repositories, chat_link
 from registry import Registry
 from timers import Timers
+from island_bridge import DesktopIsland
+from island_player import PlayerServer
+from music import playback_control
 import voice
 
 WEB = Path(__file__).resolve().parent / "web"
@@ -70,6 +73,7 @@ class Mark:
         self.repositories = Repositories(self.home, self.catalog)
         self.speech = voice.Speech(self.home)
         self.timers = Timers(self.home / "timers.json")
+        self.island = DesktopIsland()
         self.settings = self.home / "config.json"
         for directory in ("Memoria", "Archivos"):
             (self.home / directory).mkdir(mode=0o700, exist_ok=True)
@@ -141,6 +145,13 @@ class Mark:
             work = self.work
         if data.get("approve") is not True:
             return {"reply": "Acción cancelada."}
+        if data.get("playback") == "island":
+            media = actions.youtube_media(entry[1])
+            if not media:
+                raise ValueError("La isla solo admite vídeos de YouTube.")
+            reply = ("Estoy cargando el vídeo. Si no empieza solo, pulsa Reproducir." if media["videoId"] else
+                     "No pude identificar el primer vídeo. Abre los resultados y pega aquí el enlace que prefieras.")
+            return {"reply": reply, "media": media}
         if entry[1]["action"] == "delete_task":
             with self.lock:
                 if self.memory is not entry[2]:
@@ -148,6 +159,19 @@ class Mark:
                 task = self.memory.tasks.mutate({**entry[1], "op": "delete", "confirm": True})
                 return {"reply": "Tarea eliminada · " + task["text"]}
         return {"reply": actions.execute(entry[1], work)}
+
+    def _proposal(self, proposal, memory):
+        with self.lock:
+            now = time.monotonic()
+            self.pending = {k: v for k, v in self.pending.items() if v[0] > now}
+            if len(self.pending) >= 32:
+                raise ValueError("Hay demasiadas acciones pendientes. Espera tres minutos.")
+            key = secrets.token_urlsafe(24)
+            self.pending[key] = (now + 180, proposal, memory)
+            result = {"reply": proposal["summary"], "confirm": key, "operation": proposal["action"]}
+            if actions.is_youtube_media(proposal):
+                result["mediaChoice"] = True
+            return result
 
     def chat(self, data):
         text = field(data, "text", 12000)
@@ -160,11 +184,20 @@ class Mark:
         if not isinstance(history, list) or not all(isinstance(x, dict) for x in history):
             raise ValueError("Historial no válido.")
         lead = self.catalog.lead_name()
-        prefix = rf"^(?:oye[, ]+)?(?:mark|marc|kowalski|{re.escape(lead)})[, ]+"
+        prefix = rf"^(?:(?:oye|bueno|hey)[, ]+)?(?:mark|marc|kowalski|{re.escape(lead)})[,: ]+"
         command = re.sub(prefix, "", text, flags=re.I)
         result = {}
         with self.lock:
             memory, config = self.memory, self.config
+            # El micrófono de escritorio solo admite controles y pedidos musicales.
+            # Nunca delegar este turno al modelo, notas, tareas o aplicaciones.
+            if data.get("musicOnly") is True:
+                if control := playback_control(command):
+                    return {"reply": control[1], "playbackControl": control[0]}
+                proposal = actions.plan(command, self.work, music_only=True)
+                if not proposal or proposal["action"] != "youtube":
+                    raise ValueError("Prueba «Reproduce El Rey de Vicente Fernández».")
+                return self._proposal(proposal, memory)
             if not image:
                 command = everyday.normalize(command)
                 link = chat_link(command)
@@ -173,6 +206,8 @@ class Mark:
                     result = {"reply": ("Voy a revisar el proyecto. Podrás elegir un agente antes de instalarlo."
                                         if link else "Aquí tienes tu biblioteca de repositorios."),
                               "repository": link}
+                elif control := playback_control(command):
+                    result = {"reply": control[1], "playbackControl": control[0]}
                 elif brain._plain(command) in ("mis recordatorios", "ver mis recordatorios", "mis avisos", "que recordatorios tengo"):
                     result = {"reply": everyday.alerts(memory.tasks.list(), self.timers.list()),
                               "receipt": {"kind": "alerts"}}
@@ -197,14 +232,7 @@ class Mark:
                     if receipt:
                         result["receipt"] = receipt
                 elif proposal := task_chat.deletion(memory.tasks, command) or actions.plan(command, self.work):
-                    now = time.monotonic()
-                    self.pending = {k: v for k, v in self.pending.items() if v[0] > now}
-                    if len(self.pending) >= 32:
-                        raise ValueError("Hay demasiadas acciones pendientes. Espera tres minutos.")
-                    key = secrets.token_urlsafe(24)
-                    self.pending[key] = (now + 180, proposal, memory)
-                    result = {"reply": proposal["summary"], "confirm": key,
-                              "operation": proposal["action"]}
+                    result = self._proposal(proposal, memory)
         if not result:
             if not self.inference.acquire(blocking=False):
                 raise ValueError("El modelo está ocupado. Espera a que termine su respuesta.")
@@ -236,6 +264,8 @@ class Mark:
             self.installation.release()
 
     def dispatch(self, route, data):
+        if route == "/api/island":
+            return self.island.request(data)
         if route == "/api/state":
             return self.state()
         if route == "/api/memory/map":
@@ -358,6 +388,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Cross-Origin-Resource-Policy", "same-origin")
         self.send_header("Content-Security-Policy", "default-src 'self'; connect-src 'self'; "
+                         f"frame-src {self.server.player.origin}; "
                          "img-src 'self' data: blob:; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; "
                          "form-action 'none'; object-src 'none'; style-src 'self' 'unsafe-inline'")
         self.end_headers()
@@ -386,6 +417,9 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(data, dict):
                 raise ValueError("Petición no válida.")
             result = self.server.mark.dispatch(self.path, data)
+            if self.path == "/api/decide" and result.get("media", {}).get("videoId"):
+                self.server.player.start()
+                result["media"]["player"] = self.server.player.origin
         except UnicodeError:
             return self.send_body(400, {"error": "Revisa la codificación UTF-8 de los datos."})
         except (ValueError, RuntimeError) as exc:
@@ -398,10 +432,24 @@ class Handler(BaseHTTPRequestHandler):
         self.send_body(200, result)
 
 
+class LocalServer(ThreadingHTTPServer):
+    def server_close(self):
+        if hasattr(self, "player"):
+            self.player.close()
+        if hasattr(self, "mark"):
+            self.mark.island.close()
+        super().server_close()
+
+
 def create_server(home, port):
     app = Mark(home)
-    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    server = LocalServer(("127.0.0.1", port), Handler)
     server.host = "127.0.0.1:" + str(server.server_port)
+    try:
+        server.player = PlayerServer("http://" + server.host)
+    except OSError:
+        server.server_close()
+        raise
     server.token = secrets.token_urlsafe(32)
     server.mark = app
     return server

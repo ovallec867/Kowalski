@@ -24,9 +24,11 @@ La confirmación de apertura indica que se envió la solicitud al sistema. Compr
 
 ### Videos de YouTube
 
+Elige **Reproducir en la isla** para controlar el vídeo desde una ventana que puedes mover sobre el escritorio. Con **Abrir en YouTube** se abre en el navegador habitual. La [guía de la isla](MUSIC.md) explica cómo pedir música por voz y cómo funciona el permiso opcional de la pestaña.
+
 Para abrir un video concreto, pega su enlace en el chat y confirma. Mark admite enlaces de YouTube para videos, Shorts, directos y reproductores integrados, además de los enlaces cortos de `youtu.be`. Reconstruye la dirección de reproducción en HTTPS con el identificador del video y la posición inicial (`t`, `start` o `#t`). Descarta los parámetros de seguimiento y la lista de reproducción. El enlace original puede quedar en el historial del chat y en el diario si lo tienes activo.
 
-Para elegir por voz, di «Reproduce jazz instrumental en YouTube». Tras confirmar, Mark consulta la página de resultados de YouTube sin usar tus cookies e intenta identificar el primer video. Si tarda en responder, cambia el formato o pide consentimiento, abrirá los resultados para que elijas. El navegador o YouTube pueden pedirte pulsar el botón de reproducción.
+Para elegir por voz, di «Reproduce jazz instrumental en YouTube». Tras confirmar, Mark consulta la página de resultados de YouTube sin usar tus cookies e intenta identificar el primer video. Si tarda en responder, cambia el formato o pide consentimiento, puedes abrir los resultados y elegir otra versión. El navegador o YouTube pueden pedirte pulsar el botón de reproducción.
 
 ### Movimiento del cursor
 

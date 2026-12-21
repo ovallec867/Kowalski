@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="guide.css">
 <link rel="stylesheet" href="find.css">
 <link rel="stylesheet" href="start.css">
+<link rel="stylesheet" href="island.css">
 <script defer src="memory-map.js"></script>
 <script defer src="orb.js"></script>
 <script defer src="app.js"></script>
@@ -29,6 +30,7 @@
 <script defer src="repositories.js"></script>
 <script defer src="speech.js"></script>
 <script defer src="voice.js"></script>
+<script defer src="island.js"></script>
 </head>
 <body>
 <div id="scrim" hidden></div>
@@ -57,10 +59,28 @@
     <button id="model"><span class="dot"></span><b>Mark</b><span id="model-text">Local</span><svg><use href="icons.svg#chevron-down"/></svg></button>
     <div class="spacer"></div>
     <button id="clock" hidden></button>
+    <button id="music-open" title="Isla dinámica de YouTube" aria-label="Isla dinámica de YouTube" aria-haspopup="dialog"><svg><use href="icons.svg#headphones"/></svg><span>Isla dinámica</span></button>
     <button data-i="float" id="float" title="Ventana flotante" hidden></button>
     <button data-i="volume-x" id="sound" title="Activar lectura en voz alta"></button>
     <button id="voice" title="Conversación por voz"><svg><use href="icons.svg#audio-lines"/></svg><span>Modo voz</span></button>
   </header>
+  <section id="music-stage" aria-label="Música de YouTube" hidden>
+    <div id="music-bar">
+      <div class="music-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="music-track"><b id="music-title"></b><small><span id="music-state" role="status"></span><span id="music-time"></span></small>
+        <input type="range" id="music-seek" min="0" max="100" step="1" value="0" aria-label="Posición de la canción">
+      </div>
+      <button data-music="back" title="Retroceder 10 segundos" aria-label="Retroceder 10 segundos"><svg><use href="icons.svg#skip-ten"/></svg></button>
+      <button data-music="toggle" title="Reproducir" aria-label="Reproducir"></button>
+      <button data-music="forward" title="Avanzar 10 segundos" aria-label="Avanzar 10 segundos"><svg><use href="icons.svg#forward-ten"/></svg></button>
+      <button data-music="stop" title="Cerrar el reproductor" aria-label="Cerrar el reproductor"><svg><use href="icons.svg#x"/></svg></button>
+    </div>
+    <div id="music-frame"></div>
+    <div class="music-options">
+      <button id="music-pin" aria-pressed="false"><svg><use href="icons.svg#float"/></svg><span>En el escritorio</span></button>
+      <a id="music-link" target="_blank" rel="noopener noreferrer">Ver en YouTube <svg><use href="icons.svg#external-link"/></svg></a>
+    </div>
+  </section>
   <section id="chat">
     <div id="welcome">
      <div class="hero">
@@ -99,5 +119,24 @@
   <section id="panel" hidden><div id="page"></div></section>
 </main>
 <dialog id="dialog"><div id="modal"></div></dialog>
+<dialog id="music-dialog" aria-labelledby="music-heading">
+  <div class="starter-top"><i class="lilac"><svg><use href="icons.svg#headphones"/></svg></i>
+    <h2 id="music-heading">Isla dinámica</h2>
+    <button class="starter-close" aria-label="Cerrar"><svg><use href="icons.svg#x"/></svg></button>
+  </div>
+  <p>Pide una canción de YouTube y controla la música desde una isla que puedes mover sobre tus aplicaciones.</p>
+  <form>
+    <label>¿Qué quieres escuchar?<input autofocus required maxlength="500" type="text" name="song" placeholder="Canción, artista o enlace de YouTube" autocomplete="off"></label>
+    <button type="button" id="music-sample">Prueba con «El Rey de Vicente Fernández»</button>
+    <label class="music-consent"><input type="checkbox" id="music-auto" autocomplete="off"><span>Reproducir sin confirmar en modo voz
+      <small>También activa el botón de micrófono de la isla. Al pedir música por voz, Mark enviará la búsqueda a YouTube. Solo en esta pestaña, hasta recargar.</small>
+    </span></label>
+    <button type="button" id="music-desktop" class="secondary"><svg><use href="icons.svg#float"/></svg><span>Mostrar isla en el escritorio</span></button>
+    <small>Deja Mark abierto. Puedes decir «pausa la música» o «adelanta diez segundos».</small>
+    <div class="starter-actions"><button type="button" id="music-dictate" class="secondary">Dictar</button>
+      <button type="submit" class="primary"><svg><use href="icons.svg#search"/></svg>Preparar canción</button></div>
+  </form>
+  <p role="alert" class="starter-error" hidden></p>
+</dialog>
 <div role="status" id="toast" hidden></div>
 </body></html>

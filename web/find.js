@@ -8,6 +8,7 @@ window.QuickFind=(()=>{
     ['note','lightbulb','Guardar una idea','anotar recordar nueva nota crear memoria'],
     ['reminder','bell','Programar un recordatorio','alarma aviso crear alerta recordar'],
     ['intro','sparkles','Primeros pasos','inicio bienvenida empezar personalizar'],
+    ['island','headphones','Isla dinámica','reproductor youtube cancion musica escuchar controles'],
     ['ai','bot','Configurar la IA','activar inteligencia artificial ollama modelo descargar']
   ]
   const places=[
@@ -72,7 +73,7 @@ window.QuickFind=(()=>{
       if(rows.length)groups.push({label,rows})
     }
     collect('Acciones rápidas',actions,([key,symbol,title,hints])=>
-      matches(title+' '+hints)&&{title,symbol,go:()=>Start.open(key)},query?5:3)
+      matches(title+' '+hints)&&{title,symbol,go:()=>key==='island'?Island.open():Start.open(key)},query?5:3)
     if(query)collect('Ir a',places,([key,symbol,title,hints,section])=>
       matches(title+' '+hints)&&{title,symbol,go:()=>section?openSettingsGroup(section):navigate(key)},places.length)
     collect('Conversaciones',chats,chat=>{

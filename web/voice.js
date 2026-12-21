@@ -94,14 +94,15 @@ async function localSpeech(run){
     await ctx?.close()
   }
 }
-async function listen(field=null,feedback=null){
+async function listen(field=null,feedback=null,transcriptOnly=false){
   if(recording){stopCapture?.();return}
   if(!system||processing||busy)return
+  const run=voiceRun
   if(!system.voice&&!consent){
     consent=await ask('Dictado del navegador','El navegador puede enviar audio a su proveedor. Puedes instalar el dictado local en Ajustes → Dictado y vídeo para hablar sin conexión.','Usar navegador')
+    if(run!==voiceRun)return
     if(!consent){endVoiceMode();return}
   }
-  const run=voiceRun
   stopSpeech()
   processing=true;updateMic(true)
   feedback?.('Escuchando…')
@@ -118,6 +119,7 @@ async function listen(field=null,feedback=null){
     }else text=await browserSpeech()
     if(run!==voiceRun)return
     if(!text){endVoiceMode();return}
+    if(transcriptOnly)return text
     if(field){
       if(!field.isConnected||!field.closest('dialog[open]'))return
       const next=(field.value+' '+text).trim()
@@ -126,13 +128,17 @@ async function listen(field=null,feedback=null){
       field.focus()
       return
     }
+    const hasDraft=!!(input.value.trim()||attachment)
     draft((input.value+' '+text).trim())
-    if(voiceMode)send()
+    if(voiceMode&&hasDraft){
+      endVoiceMode()
+      toast('Revisa el borrador antes de enviarlo.')
+    }else if(voiceMode)send(true)
   }catch(e){
     if(run!==voiceRun)return
     endVoiceMode()
     const message=e.name==='NotAllowedError'?'Permite el micrófono en los ajustes del sitio y vuelve a intentarlo.':e.message
-    if(field)throw Error(message)
+    if(field||transcriptOnly)throw Error(message)
     toast(message)
   }
   finally{stopCapture=null;processing=false;updateMic(false)}
@@ -144,7 +150,8 @@ $('#voice').onclick=$('#orb').onclick=async()=>{
   }
   if(!system||processing||busy)return
   if(input.value.trim()||attachment){toast('Envía o retira tu borrador antes de activar el modo voz.');return}
-  if(!await ask('Conversar con Mark','Cada pausa envía tu mensaje. Mark leerá su respuesta y volverá a escuchar. Las tareas y notas se guardan al dictarlas. Las acciones del equipo requieren un clic. Pulsa Salir o Esc para terminar.','Empezar'))return
+  const music=Island.handsFree()?'Tus pedidos de música se enviarán a YouTube sin otro clic. ':''
+  if(!await ask('Conversar con Mark','Cada pausa envía tu mensaje. Las tareas y notas se guardan al dictarlas. '+music+'Las acciones del equipo requieren confirmación. Pulsa Salir o Esc para terminar.','Empezar'))return
   navigate('chat')
   voiceMode=true
   $('#voice').classList.add('listening')
@@ -158,7 +165,7 @@ document.addEventListener('keydown',e=>{
 })
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!window.documentPictureInPicture?.window){endVoiceMode();stopSpeech()}})
 
-// El panel no recibe la clave ni ejecuta acciones. Refleja el turno actual.
+// La ventana flotante no recibe la clave. Refleja el turno o controla el reproductor activo.
 const floatButton=$('#float')
 floatButton.hidden=!window.documentPictureInPicture
 floatButton.onclick=async()=>{
@@ -171,8 +178,10 @@ floatButton.onclick=async()=>{
     doc.body.innerHTML='<style>*{box-sizing:border-box}body{margin:0;font:14px system-ui;color:white;background:#1d1a32;padding:14px}header{display:flex;align-items:center;gap:8px}img{width:26px}b{flex:1}button{font:inherit;font-size:12px;color:white;background:#6643df;padding:8px 12px;border:0;border-radius:25px;cursor:pointer}p{margin:10px 0;line-height:1.45;word-break:break-word;color:#ece7ff}</style><header><img alt="" src="mark.svg"><b>Mark</b><button id="stop">Detener voz</button><button id="back">Volver</button></header><p></p>'
     doc.querySelector('#stop').onclick=()=>{endVoiceMode();stopSpeech()}
     doc.querySelector('#back').onclick=()=>{window.focus();win.close()}
+    const reflectMusic=Island.floatingControls(doc)
     function reflect(){
       doc.querySelector('#stop').hidden=!(voiceMode||recording||releaseSpeech||window.speechSynthesis?.speaking)
+      if(reflectMusic())return
       const last=active?.at(-1)
       const label=last?.confirm?'Confirma en la ventana principal · ':''
       const info=busy?'Estoy trabajando…':statusVoice.textContent||label+(last?.content||'Activa el modo voz en la ventana principal para hablar mientras trabajas.')

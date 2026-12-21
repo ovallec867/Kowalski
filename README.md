@@ -2,7 +2,7 @@
 
 Mark es un asistente personal en español para tu computador. Puedes hablarle, escribirle, guardar información en Markdown y confirmar acciones sobre tu escritorio. El servidor escucha solo en tu equipo. Puedes usar los comandos básicos sin cuenta, sin claves y sin instalar una IA.
 
-[Descargar ZIP desde GitHub](https://github.com/ovallec867/Kowalski/archive/refs/heads/main.zip) · [Instalación paso a paso](INSTALL.md) · [Comandos](ACTIONS.md) · [Agentes y modelos](CATALOG.md) · [Modelos locales](MODELS.md) · [Tareas](TASKS.md) · [Memoria](MEMORY.md) · [Repositorios](REPOSITORIES.md) · [Voz](VOICE.md)
+[Descargar ZIP desde GitHub](https://github.com/ovallec867/Kowalski/archive/refs/heads/main.zip) · [Instalación paso a paso](INSTALL.md) · [Comandos](ACTIONS.md) · [Isla dinámica](MUSIC.md) · [Agentes y modelos](CATALOG.md) · [Modelos locales](MODELS.md) · [Tareas](TASKS.md) · [Memoria](MEMORY.md) · [Repositorios](REPOSITORIES.md) · [Voz](VOICE.md)
 
 ![Inicio de Mark en modo básico con accesos a tareas, ideas, recordatorios y YouTube](docs/inicio.png)
 
@@ -13,6 +13,12 @@ Mark es un asistente personal en español para tu computador. Puedes hablarle, e
 1. Descarga el ZIP y **extrae toda la carpeta**. En Windows abre **Iniciar.cmd**, en macOS **Iniciar.command** y en Linux **Iniciar.sh**. Si no se abre, consulta [las alternativas de instalación](INSTALL.md).
 2. Mantén abierta la terminal mientras usas Mark. Pulsa **Primeros pasos** y elige **Lo esencial** para tener una lista sencilla de tareas. Tu nombre es opcional. Puedes cambiar la vista en **Ajustes → Mi espacio**.
 3. Pulsa **Recordatorio → Dictar**, di «Llamar al taller» y revisa el texto. También puedes escribirlo. Elige **Mañana**, indica la hora y pulsa **Programar aviso**. Déjalo abierto para recibir el aviso. Cuando quieras cerrar Mark, pulsa Ctrl+C en la terminal.
+
+## Pide una canción
+
+Di «Mark, pon El Rey de Vicente Fernández en YouTube» y elige **Reproducir en la isla**. La ventana aparece en el centro del escritorio, se puede arrastrar y te deja pausar o avanzar sin cambiar de aplicación. Pulsa **Isla dinámica** para configurar el micrófono o abrirla antes de pedir música. [Aprende a usar la isla](MUSIC.md).
+
+![Isla dinámica de escritorio con una reproducción simulada](docs/isla.png)
 
 ## Cómo encontrar lo que necesitas
 
@@ -80,6 +86,6 @@ Mark abre páginas y programas conocidos. Para cuentas, compras y descargas de j
 
 Desde la raíz, ejecuta `python3 -m unittest -v` y `python3 mark.py`. En Windows puedes usar `py -3` en lugar de `python3`. Las pruebas HTTP y de memoria usan carpetas temporales. La integración de vídeo requiere FFmpeg y ffprobe. Para un perfil de prueba indica `--home /ruta/a/una/carpeta`, un puerto diferente con `--port 8766` y opcionalmente `--no-browser`. El motor de voz y Ollama siguen siendo del usuario del sistema.
 
-Con Playwright para Python y Chromium, ejecuta cada archivo de `checks/` desde la raíz, por ejemplo `python3 checks/welcome.py`. Los siete recorridos comprueban el inicio con dictado simulado, la búsqueda, la guía, las dos vistas de tareas, los repositorios y las voces. Usan perfiles temporales, un servidor local y datos de prueba. Para incluir las pruebas de ejecución en contenedores debes tener Docker disponible y definir `KOWALSKI_TEST_DOCKER=1` antes de probar.
+Con Playwright para Python y Chromium, ejecuta cada archivo de `checks/` desde la raíz, por ejemplo `python3 checks/welcome.py`. Los ocho recorridos comprueban el inicio con dictado simulado, la búsqueda, la guía, las dos vistas de tareas, los repositorios, las voces y la isla con la API de YouTube simulada. Usan perfiles temporales, un servidor local y datos de prueba. Con un escritorio de pruebas, define `KOWALSKI_TEST_ISLAND=1` para que `checks/island.py` use la ventana real de Tk. Para incluir las pruebas de ejecución en contenedores debes tener Docker disponible y definir `KOWALSKI_TEST_DOCKER=1` antes de probar.
 
 En la interfaz se incluyen [Inter](licenses/Inter.txt) y [los iconos Lucide](licenses/Lucide.txt). La organización funcional de [Dino](https://github.com/omarzamurai/dino) sirvió de referencia. La implementación de Kowalski es independiente.

@@ -79,7 +79,7 @@ function renderChat(){
     const info=[...(m.agents||[]).slice(1),m.model].filter(Boolean).join(' · ')
     return '<div class="msg"><div class="by"><img src="mark.svg" alt=""><b>'+esc(system.agent_name)+'</b><small>'+esc(info)+'</small><button title="Copiar" data-copy="'+i+'">'+icon('copy')+'</button><button title="Leer en voz alta" data-read="'+i+'">'+icon('volume-2')+'</button></div><p>'+formatted(m.content)+'</p>'+Start.receipt(m,i)+
       (m.repository!==undefined?'<div class="choice"><button class="primary" data-repo="'+i+'">'+icon('git-branch')+' Ver repositorios</button></div>':'')+
-      (m.confirm?'<div class="choice"><button class="primary" data-yes="'+i+'">'+Start.approve(m.operation)+'</button><button class="secondary" data-no="'+i+'">Cancelar</button></div>':'')+'</div>'
+      (m.confirm?(m.mediaChoice?Island.choice(i):'<div class="choice"><button class="primary" data-yes="'+i+'">'+Start.approve(m.operation)+'</button><button class="secondary" data-no="'+i+'">Cancelar</button></div>'):'')+'</div>'
   }).join('')+(busy?'<div class="by thinking"><img src="mark.svg" alt="">'+esc(system.agent_name)+' está trabajando…</div>':'')
   $('#thread').scrollTop=$('#thread').scrollHeight
   $('#send').disabled=busy
@@ -114,8 +114,10 @@ function setState(result){
 async function sync(){
   setState(await api('state'))
 }
-async function send(){
+async function send(spoken=false){
   if(busy||!data)return
+  const allowSong=spoken===true&&voiceMode&&Island.handsFree()&&!attachment
+  const turn=voiceRun
   const text=input.value.trim()||(attachment?'Describe esta imagen.':'')
   if(!text){input.focus();return}
   if(!active){active=[];chats.unshift(active)}
@@ -133,25 +135,39 @@ async function send(){
     result={reply:e.message}
     if(!image&&/^(?:recu[eé]rdame|av[ií]same)\b/i.test(text))result.receipt={kind:'alerts'}
   }
+  if(allowSong&&voiceMode&&turn===voiceRun&&Island.handsFree()&&result.mediaChoice&&result.operation==='youtube'&&result.confirm){
+    endVoiceMode()
+    return resolveProposal(result.confirm,true,true)
+  }
   finish(result)
 }
 function finish(result){
   result=Start.friendly(result)
-  active.push({role:'assistant',content:result.reply,agents:result.agents,model:result.model,confirm:result.confirm,repository:result.repository,receipt:result.receipt,operation:result.operation})
+  const music=result.media||result.playbackControl
+  if(music){
+    endVoiceMode()
+    stopSpeech()
+    Island.receive(result)
+  }
+  active.push({role:'assistant',content:result.reply,agents:result.agents,model:result.model,confirm:result.confirm,repository:result.repository,receipt:result.receipt,operation:result.operation,mediaChoice:result.mediaChoice})
   busy=false
   storeChats();renderChat()
   sync().then(()=>{if(view==='tasks'||view==='memory')panel()}).catch(fail)
-  if(sayReplies||voiceMode) speak(result.reply)
+  if(!music&&(sayReplies||voiceMode)) speak(result.reply)
   if(result.confirm) endVoiceMode()
   if(result.repository!==undefined&&view==='chat') Repositories.open(result.repository)
 }
-async function decide(index,approve){
+async function decide(index,approve,island=false){
   if(busy)return
   const message=active[index]
   const id=message.confirm
   delete message.confirm
   busy=true;renderChat()
-  try{finish(await api('decide',{id,approve}))}
+  return resolveProposal(id,approve,island)
+}
+async function resolveProposal(id,approve,island){
+  if(island)stopSpeech()
+  try{finish(await api('decide',{id,approve,playback:island?'island':'external'}))}
   catch(e){finish({reply:e.message})}
 }
 function removeImage(){
@@ -251,6 +267,7 @@ function settings(){
     '<label><i class="blue">'+icon('moon')+'</i><span>Modo oscuro</span><input type="checkbox" id="dark"></label>'+
     '<button data-launch="ai"><i class="mint">'+icon('sparkles')+'</i><span>Inteligencia artificial<small id="setup-label"></small></span>'+icon('chevron-right')+'</button></div>'+
     '<h3>Voz del asistente</h3><div id="speech"></div>'+
+    '<h3>Música</h3><div class="card pref-main"><button data-music-dialog><i class="lilac">'+icon('headphones')+'</i><span>Isla dinámica<small>YouTube, controles de escritorio y reproducción por voz</small></span>'+icon('chevron-right')+'</button></div>'+
     '<h3>Más opciones</h3><details class="pref-group" id="locations"><summary>'+icon('folder-open')+'Memoria, Obsidian y archivos</summary><form id="config" class="card">'+
     [['vault','Bóveda de Obsidian o carpeta de memoria'],['folder','Carpeta de trabajo']].map(([k,label])=>'<label for="'+k+'">'+label+'</label><div class="row"><input id="'+k+'" required value="'+esc(data.config[k])+'"><button type="button" title="Elegir carpeta" class="secondary" data-browse="'+k+'">'+icon('folder-open')+'</button></div>').join('')+
     '<small>Elige carpetas existentes. Mark crea una subcarpeta Kowalski en tu bóveda. Cambiar de ruta conserva los archivos en su ubicación anterior.</small>'+
@@ -395,7 +412,8 @@ document.addEventListener('click',async e=>{
     if(d.repo)Repositories.open(active[d.repo].repository)
     if(d.copy){await navigator.clipboard.writeText(active[d.copy].content);toast('Copiado')}
     if(d.read)speak(active[d.read].content)
-    if(d.yes||d.no)decide(d.yes||d.no,!!d.yes)
+    if(d.musicDialog!==undefined)Island.open()
+    if(d.yes||d.no)decide(d.yes||d.no,!!d.yes,d.playback==='island')
     if(d.browse){
       const result=await api('browse')
       if(result.path&&$('#'+d.browse))$('#'+d.browse).value=result.path

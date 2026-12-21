@@ -25,7 +25,7 @@ window.Guide=(()=>{
     // Los primeros seis son ejemplos de inicio que funcionan incluso sin un modelo.
     add('day','Crear una tarea','Anota como tarea llamar a mamá mañana','tareas agenda pendientes telefono','','list-plus')
     add('notes','Guardar una idea','Recuerda que quiero visitar Cartagena','notas recordar apuntar recuerdos obsidian')
-    add('apps','Escuchar música',apps[0],'canciones audio videos reproducir poner escuchar musica','','play','rose')
+    add('apps','Escuchar música','Mark, coloca YouTube, reproduce Vicente Fernández El Rey, la canción','canciones audio videos reproducir poner escuchar musica isla dinamica','Elige «Reproducir en la isla» para mover los controles sobre otras aplicaciones.','play','rose')
     add('day','Poner un recordatorio','Recuérdame en diez minutos tomar agua','recordatorios alarmas avisos temporizador','Mantén la ventana abierta.','bell','blue')
     add('day','Calcular un porcentaje',daily[3],'cuentas calculadora matematicas descuentos','','chart-no-axes-combined','mint')
     add('apps','Buscar una receta',apps[3],'internet cocinar comida','','search')

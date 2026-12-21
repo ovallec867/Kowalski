@@ -121,8 +121,22 @@ def _search(engine, query):
 
 _YOUTUBE_WATCH = "https://www.youtube.com/watch?v="
 _VIDEO_ID = r"[a-zA-Z0-9_-]{11}"
-_PLAY = r"(?:abre|abrir|[aá]breme|pon|p[oó]nme|reproduce|reproducir|ver|mu[eé]strame|busca y reproduce)"
+_WATCH = re.compile(re.escape(_YOUTUBE_WATCH) + rf"({_VIDEO_ID})(?:&t=([0-9]{{1,8}})s)?")
+_PUT = r"(?:pon|p[oó]nme|coloca|col[oó]came)"
+_PLAY = rf"(?:abre|abrir|[aá]breme|{_PUT}|reproduce|reproducir|ver|mu[eé]strame|busca y reproduce)"
+_YOUTUBE_FIRST = rf"{_PLAY} you ?tube[,:.]? (?:y )?"
 _VIDEO = r"(?:(?:el|un|este) )?v[ií]deo(?: de)? "
+_SONG = r"(?:(?:la|una) )?canci[oó]n"
+_OTHER_MEDIA = re.compile(
+    r"^(?:de nuevo|otra vez|(?:(?:la|el|mi|un|una) )?(?:m[uú]sica|canci[oó]n|v[ií]deo|anterior|siguiente)|"
+    r"lo [uú]ltimo|esto|eso|en pausa)$|"
+    r"^(?:(?:el|la|los|las|mis?|este|esta|un|una) )?(?:archivo|grabaci[oó]n|error|fallo|mensaje|problema|"
+    r"texto|instrucci[oó]n|pantalla|nota|tarea|audio|lista|enlace)s?\b|"
+    r"\b(?:spotify|vlc|apple music|you ?tube|deezer|soundcloud)\b| en (?:google(?: maps)?|github)$", re.I)
+_NOT_A_TITLE = re.compile(
+    r"://|\\|(?:^| )(?:\.{0,2}/|www\.|\S+@\S+|[\w.-]+\.[a-z][a-z0-9]{1,15}(?:$|[/ ?#]))"
+    r"|(?:^| y |, )(?:abre|borra|elimina|ejecuta|descarga|instala|mueve|lee|guarda|env[ií]a|"
+    r"busca|crea|escribe|apaga|cierra|cancela)\b", re.I)
 
 
 def _youtube_link(text):
@@ -156,26 +170,37 @@ def _youtube_link(text):
 
 
 def _youtube_title(text):
-    match = re.fullmatch(rf"{_PLAY} (.+?) en you ?tube[.!?]?", text, re.I)
-    if not match:
-        match = re.fullmatch(rf"(?:{_PLAY} en you ?tube|abre you ?tube y {_PLAY}) (.+)", text, re.I)
-    if not match:
-        match = re.fullmatch(rf"{_PLAY} {_VIDEO}you ?tube (?:de |sobre )?(.+)", text, re.I)
-    if not match:
+    if not text.isprintable():
         return None
-    query = re.sub(rf"^{_VIDEO}", "", match[1], flags=re.I).strip()
-    if "://" in query or "\n" in query or "\r" in query:
-        raise ValueError("Usa solo el título o pega directamente el enlace de YouTube.")
+    line = re.sub(r",? (?:por favor|porfa)$", "", " ".join(text.split()).rstrip(".!?"), flags=re.I)
+    match = re.fullmatch(rf"(?:{_PLAY} en you ?tube|{_YOUTUBE_FIRST}{_PLAY})[,:]? (.+)", line, re.I)
+    if not match:
+        match = re.fullmatch(rf"{_PLAY} {_VIDEO}you ?tube (?:de |sobre )?(.+)", line, re.I)
+    if not match:
+        match = re.fullmatch(rf"{_PLAY} (.+?) en you ?tube", line, re.I)
+    explicit = bool(match)
+    if not explicit:
+        # Sin un servicio explícito, reservar la reproducción local y las otras aplicaciones.
+        match = re.fullmatch(rf"(?:{_PUT} (?=(?:{_SONG}|(?:la )?m[uú]sica) )|reproduce )(.+)", line, re.I)
+        if not match or _OTHER_MEDIA.search(match[1]):
+            return None
+    query = re.sub(rf"^(?:{_VIDEO}|{_SONG} (?:de )?)", "", match[1], flags=re.I).strip()
+    query = re.sub(r",? la canci[oó]n$", "", query, flags=re.I).strip()
+    if _NOT_A_TITLE.search(query):
+        if explicit:
+            raise ValueError("Usa solo el título o pega directamente el enlace de YouTube.")
+        return None
     search = _search("youtube", query)
     return dict(action="youtube", target=search["target"],
                 summary=f"Buscar «{query}» en YouTube y abrir el primer video disponible. "
-                        "Si no lo identifico, abriré los resultados.")
+                        "Si no lo identifico, podrás elegirlo en los resultados.")
 
 
-def _play_youtube(search):
+def _first_video(search):
     # Called only after approval. Do not send cookies, follow redirects or run page scripts.
-    conn = http.client.HTTPSConnection("www.youtube.com", timeout=5)
+    conn = None
     try:
+        conn = http.client.HTTPSConnection("www.youtube.com", timeout=5)
         conn.request("GET", search.removeprefix("https://www.youtube.com"),
                      headers={"Accept": "text/html", "Accept-Language": "es"})
         with conn.getresponse() as response:
@@ -183,14 +208,36 @@ def _play_youtube(search):
     except (OSError, http.client.HTTPException):
         page = b""
     finally:
-        conn.close()
+        if conn is not None:
+            conn.close()
     first = re.search(rb'"videoRenderer"\s*:\s*\{\s*"videoId"\s*:\s*"([a-zA-Z0-9_-]{11})"', page)
-    if first:
-        url = _YOUTUBE_WATCH + first[1].decode("ascii")
-        _open_target(url)
-        return f"Pedí al navegador que abra el primer video de YouTube: {url}"
-    _open_target(search)
-    return "No pude identificar el primer video. Pedí al navegador que abra los resultados de YouTube."
+    return first[1].decode("ascii") if first else ""
+
+
+def is_youtube_media(proposal) -> bool:
+    """Distinguir vídeos de la portada y las búsquedas, sin consultar YouTube."""
+    if not isinstance(proposal, dict):
+        return False
+    target = proposal.get("target")
+    return proposal.get("action") == "youtube" or (
+        proposal.get("action") == "open" and isinstance(target, str) and bool(_WATCH.fullmatch(target)))
+
+
+def _resolve_youtube(proposal):
+    target = proposal["target"]
+    if direct := _WATCH.fullmatch(target):
+        return dict(videoId=direct[1], start=int(direct[2] or 0), title="Vídeo de YouTube", url=target)
+    query = parse_qs(urlsplit(target).query)["search_query"][0]
+    video = _first_video(target)
+    return dict(videoId=video, start=0, title=query, url=_YOUTUBE_WATCH + video if video else target)
+
+
+def youtube_media(proposal) -> dict | None:
+    """Resolver una propuesta aprobada para el reproductor, sin abrir otra ventana."""
+    if not is_youtube_media(proposal):
+        return None
+    current = _validated(proposal, proposal.get("folder"))
+    return _resolve_youtube(current)
 
 
 def _parse(text, folder):
@@ -208,6 +255,10 @@ def _parse(text, folder):
         m = re.fullmatch(r"abre " + search_sites + r" y busca (.+)", text, re.I)
     if m:
         return _search(*m.groups())
+    if m := re.fullmatch(_YOUTUBE_FIRST + r"busca (.+)", text, re.I):
+        return _search("youtube", m[1])
+    if re.fullmatch(_PUT + r" you ?tube[.!?]?", text, re.I):
+        return dict(action="open", target=SITES["youtube"], summary=f"Abrir {SITES['youtube']}")
     if video := _youtube_link(text) or _youtube_title(text):
         return video
     m = re.fullmatch(r"(?:busca|buscar|pon) (.+) en " + search_sites, text, re.I)
@@ -294,13 +345,13 @@ def _parse(text, folder):
     return None
 
 
-def plan(text: str, folder: Path) -> dict | None:
+def plan(text: str, folder: Path, *, music_only=False) -> dict | None:
     """Prepare an exact, serializable description without opening apps or writing files."""
     if len(text) > 8192:
         return None
     folder = Path(folder).resolve(strict=True)
     text = re.sub(r"^(?:(?:oye )?mark[, ]+)?(?:por favor[, ]+)?", "", text.strip(), flags=re.I)
-    details = _parse(text, folder)
+    details = _youtube_title(text) if music_only else _parse(text, folder)
     if details:
         if any(unicodedata.category(c).startswith("C") and c not in "\t\n\r" for c in text):
             raise ValueError("El comando contiene caracteres de control invisibles.")
@@ -516,7 +567,11 @@ def _execute(proposal, folder):
     if action == "open":
         return _open_target(proposal["target"])
     if action == "youtube":
-        return _play_youtube(proposal["target"])
+        media = _resolve_youtube(proposal)
+        _open_target(media["url"])
+        if media["videoId"]:
+            return f"Pedí al navegador que abra el primer video de YouTube: {media['url']}"
+        return "No pude identificar el primer video. Pedí al navegador que abra los resultados de YouTube."
     if action == "app":
         return _app(proposal["app"], path)
     if action == "list":
@@ -557,13 +612,21 @@ def _execute(proposal, folder):
     raise ValueError("Acción desconocida.")
 
 
+def _validated(proposal, folder):
+    if not (isinstance(proposal, dict) and isinstance(proposal.get("command"), str)
+            and isinstance(folder, (str, Path)) and folder):
+        raise ValueError("Propuesta incompleta. Pide una nueva acción.")
+    current = plan(proposal["command"], folder)
+    if not current or current != proposal:
+        raise ValueError("La propuesta o el archivo cambió. Pide una nueva acción.")
+    return current
+
+
 def execute(proposal: dict, folder: Path) -> str:
     """Rebuild and compare the server's proposal. Never accept client-supplied approvals."""
     try:
         folder = Path(folder).resolve(strict=True)
-        current = plan(proposal["command"], folder)
-        if not current or current != proposal:
-            raise ValueError("La propuesta o el archivo cambió. Pide una nueva acción.")
+        current = _validated(proposal, folder)
         return _execute(current, folder)
     except OSError as exc:
         raise RuntimeError("No pude completar la acción. Revisa los permisos y los programas instalados.") from exc
